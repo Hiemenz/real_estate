@@ -102,6 +102,7 @@ SOURCES = {
         "path": DATA_DIR / src["filename"],
         "required_columns": src["required_columns"],
         "sep": src.get("sep", ","),
+        "optional": src.get("optional", False),
     }
     for name, src in CONFIG["sources"].items()
 }
@@ -279,10 +280,18 @@ def cmd_fetch(force: bool = False) -> list[fetching.FetchResult]:
     """
     results = []
     for name, src in SOURCES.items():
-        res = fetching.sync_source(
-            name, src, FETCH_STATE_PATH, FETCH_CFG,
-            force=force, validate=_validate_columns_for,
-        )
+        try:
+            res = fetching.sync_source(
+                name, src, FETCH_STATE_PATH, FETCH_CFG,
+                force=force, validate=_validate_columns_for,
+            )
+        except Exception as exc:
+            if not src.get("optional", False):
+                raise
+            # With no local copy (e.g. a fresh CI checkout) the mine step skips
+            # this source and its previously committed output stays in place.
+            log.warning(f"Optional source {name} unavailable (non-fatal): {exc}")
+            res = fetching.FetchResult(name, False, f"unavailable: {exc}")
         results.append(res)
         if res.downloaded:
             _record_fetch_meta(name)

@@ -35,7 +35,10 @@ required_columns = [
 # same spirit as Realtor's econdata bucket above) — used as a second,
 # independent ZIP-level source alongside Realtor.com.
 # https://www.redfin.com/news/data-center/
+# optional = true: if this source can't be fetched, warn and carry on rather
+# than failing the run. The URL has been returning 403 Forbidden.
 [sources.redfin_zip]
+optional = true
 url = "https://redfin-public-data.s3-us-west-2.amazonaws.com/redfin_market_tracker/zip_code_market_tracker.tsv000.gz"
 filename = "redfin_zip_code_market_tracker.tsv000.gz"
 sep = "\t"
