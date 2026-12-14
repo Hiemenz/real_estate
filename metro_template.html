@@ -549,6 +549,7 @@ overview: ["Overview", (m) => {
     const popThen = pop.find(p => p.year === popNow?.year - years);
     const rows = [
       ["Median sale price", usd(val("sale_price")), signed(change("sale_price")), rel("sale_price"), month(last("sale_price")[0])],
+      ["FHFA home price index", dec(val("fhfa")), signed(change("fhfa")), rel("fhfa"), month(last("fhfa")[0])],
       ["List price per sq ft", usd(val("list_ppsf")), signed(change("list_ppsf")), rel("list_ppsf"), month(last("list_ppsf")[0])],
       ["Months of inventory", dec(supply), nil(diff("months_supply")) ? "–" : (diff("months_supply") > 0 ? "+" : "") + dec(diff("months_supply")), abs("months_supply", 1), month(last("months_supply")[0])],
       ["Median days on market", int(val("dom")), nil(diff("dom")) ? "–" : (diff("dom") > 0 ? "+" : "") + int(diff("dom")) + " days", abs("dom", 0, " days"), month(last("dom")[0])],
@@ -588,6 +589,10 @@ pricing: ["Pricing", (m) => {
     lineChart("By property type", [{key:"value_sfr",name:"Single-family"},{key:"value_condo",name:"Condo"}], usdK, "Typical value"),
     lineChart("By price range", [{key:"value_low",name:"Bottom third"},{key:"value",name:"Middle"},{key:"value_high",name:"Top third"}], usdK, "Typical value"),
     lineChart("New construction and all sales", [{key:"new_con_price",name:"New construction"},{key:"sale_price",name:"All sales"}], usdK, "Median sale price")));
+  m.append(h2("Two price measures"), para(`Zillow's index estimates the value of a typical home across the market. The federal FHFA index follows repeat sales of homes with mortgages bought by Fannie Mae or Freddie Mac, so it leaves out cash deals and jumbo loans. They often disagree in a turning market. ${nil(change("fhfa")) ? "" : `Over the latest year FHFA shows ${signed(change("fhfa"))} while Zillow shows ${signed(change("value"))}.`}`), grid(
+    lineChart("Zillow and FHFA, same starting point", [{key:"zillow_index",name:"Zillow"},{key:"fhfa_index",name:"FHFA"}], v => dec(v,0), "Both set to 100 at the start; quarterly"),
+    lineChart("Yearly price change", [{key:"zillow_yoy",name:"Zillow"},{key:"fhfa_yoy",name:"FHFA"}], v => dec(v) + "%", "Quarterly, compared with a year earlier")));
+  m.append(para(`<span class="muted">Changes here are worked out from FHFA's index values. FHFA's file also lists a yearly-change column that does not match those values, so it is not used.</span>`));
   m.append(para(`<span class="muted">Prices by neighborhood are on the Neighborhoods tab.</span>`));
 }],
 supply: ["Supply and demand", (m) => {

@@ -207,6 +207,47 @@ def fed_projections() -> dict:
     }
 
 
+def fhfa_series() -> dict:
+    """FHFA House Price Index for the metro, kept by `pipeline.py fhfa`.
+
+    Quarterly, dated at the quarter's last day. The yearly change is computed from
+    the index itself: the file's own yearly-change column does not match it (for
+    2026 Q3 the column says +3.2% where the index implies +1.7%), so it is unused.
+    """
+    df = pd.read_parquet(DATA / CONFIG["fhfa"]["filename"])
+    df = df[(df["level"] == "metro") & (df["place_id"].astype(str) == CFG["cbsa"])].dropna(subset=["hpi"])
+    when = df["period"] + pd.offsets.QuarterEnd(0)
+    index = pd.Series(df["hpi"].values, index=when.values)
+    return {"fhfa": points(index, 2), "fhfa_yoy": points(yearly_change(index), 2)}
+
+
+def yearly_change(s: pd.Series) -> pd.Series:
+    """Percent change from the same date a year earlier, matched on the calendar."""
+    year_ago = s.reindex(s.index - pd.DateOffset(years=1) + pd.offsets.MonthEnd(0))
+    out = pd.Series(s.values / year_ago.values * 100 - 100, index=s.index)
+    return out[out.index >= pd.Timestamp(START)].dropna()
+
+
+def compare_with_zillow(series: dict) -> None:
+    """Both price measures on one scale: indexed to 100 at their first shared
+    quarter, and as yearly percentage changes."""
+    if not series.get("fhfa") or not series.get("value"):
+        return
+    value = pd.Series({pd.Timestamp(d): v for d, v in series["value"]})
+    fhfa = pd.Series({pd.Timestamp(d): v for d, v in series["fhfa"]})
+    # Zillow is monthly: take the month each FHFA quarter ends in.
+    zillow = value.reindex(fhfa.index)
+    both = pd.concat([fhfa, zillow], axis=1, keys=["f", "z"]).dropna()
+    both = both[both.index >= pd.Timestamp(START)]
+    if both.empty:
+        return
+    base = both.iloc[0]
+    series["fhfa_index"] = points(both["f"] / base["f"] * 100, 1)
+    series["zillow_index"] = points(both["z"] / base["z"] * 100, 1)
+    # Matched on the calendar, so a missing quarter cannot shift the comparison.
+    series["zillow_yoy"] = points(yearly_change(zillow), 2)
+
+
 def population() -> dict:
     path = cached("popest", POPEST)
     df = pd.read_csv(path, encoding="latin-1", dtype={"STCOU": str, "CBSA": str})
@@ -458,6 +499,8 @@ def source_table(series: dict, zips: list, pop: dict, mig: dict, hmda: list, loc
          "url": "https://www.irs.gov/statistics/soi-tax-stats-migration-data"},
         {"name": "Metro Nashville open data (permits, police reports, short-term rentals)",
          "through": local["months"][-1]["month"] if local.get("months") else None, "cadence": "daily", "url": "https://data.nashville.gov/"},
+        {"name": "FHFA House Price Index (repeat-sales)", "through": through("fhfa"),
+         "cadence": "quarterly", "url": "https://www.fhfa.gov/data/hpi"},
         {"name": "CFPB HMDA (home loans)", "through": str(hmda[-1]["year"]) if hmda else None,
          "cadence": "yearly", "url": "https://ffiec.cfpb.gov/data-browser/"},
     ]
@@ -476,7 +519,9 @@ def build() -> dict:
     counties = sorted(pop.get("counties", {}))
     fred_data, incomes = fred_series(counties)
     series.update(fred_data)
+    series.update(optional("fhfa", fhfa_series, {}))
     derive(series, CFG)
+    compare_with_zillow(series)
 
     zips, zip_history = zip_table()
     mig = optional("irs_migration", lambda: migration(counties), {})
