@@ -207,3 +207,50 @@ default_top_n = 30
 # from MAPE rather than scored — otherwise one such row can register as a
 # multi-million-percent error and swamp every real number in the summary.
 min_plausible_price = 10000
+
+# ─── Metro report (metro.py) ───────────────────────────────────────────────
+# A single-metro market report: data/metro/site/index.html. Hand-written
+# context that no feed provides lives in metro_notes.toml.
+[metro]
+cbsa = "34980"
+title = "Nashville real estate market"
+zillow_name = "Nashville, TN"
+zillow_metro = "Nashville-Davidson--Murfreesboro--Franklin, TN"
+state_fips = "47"
+state_abbr = "TN"
+# Affordability assumptions. The tax rate is an effective share of market value
+# (secondary sources put Davidson County near 0.6%); insurance is a mid estimate
+# from published figures that range from $1,800 to $3,000 a year.
+down_payment = 0.20
+property_tax_rate = 0.0062
+insurance_annual = 2400
+hoa_monthly = 0
+# Share of rent lost to vacancy, repairs, management, tax and insurance.
+operating_expense_ratio = 0.40
+# ZIPs with fewer active listings than this are left out of the rankings.
+min_active_listings = 25
+# Added to the current 30-year rate for a rental loan in the cash-flow calculator.
+investor_rate_premium = 0.75
+
+# ─── Slack alerts (metro_alerts.py) ───────────────────────────────────────
+# Each rule takes `above` or `below`. Add `zip` to watch one ZIP. Metro metrics:
+# mortgage_rate, months_supply, inventory, value, sale_price, list_price, rent.
+# ZIP metrics: value, rent, list_price, active, dom, price_cuts, chg1, yield
+# (shares are fractions: 0.20 is 20%). Put the Slack settings and your own ZIPs
+# in the gitignored config.local.toml; a `rules` list there replaces this one.
+[metro_alerts]
+slack_channel = ""
+slack_token_file = ""
+
+[[metro_alerts.rules]]
+metric = "mortgage_rate"
+below = 6.75
+above = 7.75
+
+[[metro_alerts.rules]]
+metric = "months_supply"
+above = 6.0
+
+[[metro_alerts.rules]]
+metric = "value"
+below = 425000

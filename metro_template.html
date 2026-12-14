@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nashville real estate market</title>
+<meta name="claude:search" content="Market report for the Nashville metro housing market: prices, inventory, rents, economy, affordability, ZIP and county comparisons, and an outlook. Tabs, interactive line charts, a sortable ZIP table and a mortgage payment calculator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* layout: masthead, tab row, one column of sections; charts in a two-up grid */
+:root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink-2:#666;--rule:#e2e2e2;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--good:#006c10;--bad:#b3261e;
+  --display:"Source Serif 4",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--rule:#333;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}}
+:root[data-theme="dark"]{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--rule:#333;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--body)}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
+h1,h2,h3{font-family:var(--display);line-height:1.2;text-wrap:balance;margin:0}
+h1{font-size:30px}h2{font-size:21px;margin:32px 0 12px}h3{font-size:16px}
+p{max-width:68ch;margin:6px 0}
+.muted,small{color:var(--ink-2)}
+a{color:var(--s1)}
+nav{display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid var(--rule);margin:16px 0 8px}
+nav a{padding:8px 10px;text-decoration:none;color:var(--ink-2);border-bottom:3px solid transparent}
+nav a[aria-current]{color:var(--ink);border-color:var(--s1);font-weight:600}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,tr:focus-visible{outline:2px solid var(--s1);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:16px}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:6px;padding:14px;min-width:0}
+.big{font:600 26px var(--display)}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:220px;overflow:visible;touch-action:pan-y}
+.chart text{fill:var(--ink-2);font:12px var(--body);font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:0;pointer-events:none;background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:6px 8px;font-size:13px;white-space:nowrap;display:none;z-index:2}
+.key{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--ink-2);margin:4px 0}
+.key i{display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px}
+.scroll{overflow-x:auto;max-height:520px;overflow-y:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 10px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+td.text,th.text{text-align:left;white-space:normal}
+thead th{position:sticky;top:0;background:var(--surface);color:var(--ink-2);font-weight:600}
+th button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+tbody tr[data-zip]{cursor:pointer}tbody tr[data-zip]:hover,tr.on{background:color-mix(in srgb,var(--s1) 12%,transparent)}
+details summary{cursor:pointer;font-size:13px;color:var(--ink-2);margin-top:6px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 12px;align-items:end}
+label{display:flex;flex-direction:column;font-size:13px;color:var(--ink-2)}
+input,select,button.range{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--rule);border-radius:4px;padding:5px 8px}
+input[type=number]{width:130px}
+button.range{cursor:pointer}button.range[aria-pressed=true]{border-color:var(--s1);font-weight:600}
+.bars{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.bar{display:grid;grid-template-columns:minmax(0,8.5em) 1fr minmax(4.5em,auto);gap:8px;align-items:center}
+.bar>span:first-child{overflow-wrap:anywhere}.bar>span:last-child{text-align:right}
+.track{position:relative;height:12px}.track i{position:absolute;top:0;bottom:0;background:var(--s1);border-radius:3px}
+.stack{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}.stack h2{margin:16px 0 0}.full .scroll{max-height:none}
+.map svg{display:block;width:100%;max-width:640px;height:auto;margin:auto}
+.map circle{cursor:pointer}.map text{fill:var(--ink);font:600 12px var(--body);paint-order:stroke;stroke:var(--surface);stroke-width:3px}
+.signal{display:grid;grid-template-columns:140px 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.pill{align-self:start;border:1px solid currentColor;border-radius:99px;padding:1px 10px;font-size:13px;font-weight:600;text-align:center}
+@media (max-width:520px){.signal{grid-template-columns:1fr}.pill{justify-self:start}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Nashville real estate market</h1>
+    <p class="muted" id="stamp"></p>
+  </header>
+  <nav id="nav" aria-label="Sections"></nav>
+  <main id="main"></main>
+</div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const S = D.series, A = D.meta.assumptions;
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstChild; };
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const nil = (v) => v === null || v === undefined || Number.isNaN(v);
+const usd = (v) => nil(v) ? "–" : "$" + Math.round(v).toLocaleString("en-US");
+const usdK = (v) => nil(v) ? "–" : v >= 1e6 ? "$" + (v/1e6).toFixed(2) + "M" : "$" + Math.round(v/1000) + "K";
+const int = (v) => nil(v) ? "–" : Math.round(v).toLocaleString("en-US");
+const dec = (v, d=1) => nil(v) ? "–" : v.toFixed(d);
+const pct = (v, d=1) => nil(v) ? "–" : (v*100).toFixed(d) + "%";
+const signed = (v, d=1) => nil(v) ? "–" : (v > 0 ? "+" : "") + (v*100).toFixed(d) + "%";
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const month = (d) => d ? MONTHS[+d.slice(5,7)-1] + " " + d.slice(0,4) : "–";
+
+const last = (k) => S[k]?.at(-1) ?? [null, null];
+const val = (k) => last(k)[1];
+/* The observation in the same month `years` earlier, so seasons line up. */
+function ago(k, years = 1) {
+  const [d] = last(k); if (!d) return null;
+  const target = (+d.slice(0,4) - years) + d.slice(4,7);
+  return S[k].filter(p => p[0].slice(0,7) === target).at(-1)?.[1] ?? null;
+}
+const change = (k, y = 1) => { const b = ago(k, y); return nil(b) || !b || nil(val(k)) ? null : val(k)/b - 1; };
+const diff = (k) => { const b = ago(k); return nil(b) || nil(val(k)) ? null : val(k) - b; };
+const trailing = (k, n = 12, back = 0) => { const a = (S[k] || []).slice(-n-back, back ? -back : undefined); return a.length === n ? a.reduce((t,p) => t+p[1], 0) : null; };
+
+/* Full monthly cost of owning at a given price and mortgage rate. */
+const monthly = (price, ratePct) => { const r = ratePct/1200, loan = price*(1-A.down_payment);
+  return loan*r/(1-Math.pow(1+r,-360)) + price*A.property_tax_rate/12 + A.insurance_annual/12 + A.hoa_monthly; };
+
+/* ── charts ─────────────────────────────────────────────── */
+let years = 5;
+const charts = [];
+function lineChart(title, defs, fmt, note) {
+  defs = defs.filter(d => S[d.key]?.length);
+  const card = $(`<div class="card"><h3>${esc(title)}</h3>${note ? `<small>${esc(note)}</small>` : ""}</div>`);
+  if (!defs.length) { card.append($(`<p class="muted">No data: this source was unavailable at the last build.</p>`)); return card; }
+  if (defs.length > 1) card.append($(`<div class="key">${defs.map((d,i) => `<span><i style="background:var(--s${i+1})"></i>${esc(d.name)}${d.forecast ? " (dashed, forecast)" : ""}</span>`).join("")}</div>`));
+  const box = $(`<div class="chart"><div class="tip"></div></div>`);
+  const table = $(`<details><summary>Show the numbers</summary><div class="scroll"></div></details>`);
+  const fillTable = () => {
+    const from = new Date(rangeStart(defs)).toISOString().slice(0,7);
+    const dates = [...new Set(defs.flatMap(d => S[d.key].map(p => p[0].slice(0,7))))].filter(m => m >= from).sort().reverse();
+    const maps = defs.map(d => new Map(S[d.key].map(p => [p[0].slice(0,7), p[1]])));
+    table.lastChild.innerHTML = `<table><thead><tr><th>Month</th>${defs.map(d => `<th>${esc(d.name)}</th>`).join("")}</tr></thead><tbody>${dates.map(m => `<tr><td>${month(m)}</td>${maps.map(x => `<td>${x.has(m) ? fmt(x.get(m)) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  };
+  table.addEventListener("toggle", fillTable);
+  card.append(box, table);
+  charts.push(() => { draw(box, defs, fmt); if (table.open) fillTable(); });
+  return card;
+}
+/* First instant shown: `years` back from the newest point in the chart. */
+const rangeStart = (defs) => Math.max(...defs.filter(d => !d.forecast).map(d => Date.parse(S[d.key].at(-1)[0]))) - years * 365.25 * 864e5;
+function draw(box, defs, fmt) {
+  const W = box.clientWidth, H = 220, L = 52, R = 8, T = 8, B = 22;
+  if (!W) return;
+  const end = Math.max(...defs.map(d => Date.parse(S[d.key].at(-1)[0])));
+  const color = (i) => `var(--s${i+1})`;
+  const from = rangeStart(defs);
+  const lines = defs.map(d => S[d.key].map(p => [Date.parse(p[0]), p[1], p[0]]).filter(p => p[0] >= from));
+  const all = lines.flat(); if (!all.length) return;
+  let lo = Math.min(...all.map(p => p[1])), hi = Math.max(...all.map(p => p[1]));
+  const pad = (hi - lo) * .08 || Math.abs(hi) * .1 || 1; hi += pad; lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad;
+  const x0 = Math.min(...all.map(p => p[0])), x = t => L + (t - x0) / (end - x0 || 1) * (W-L-R), y = v => T + (hi - v) / (hi - lo) * (H-T-B);
+  let g = "";
+  for (let i = 0; i <= 3; i++) { const v = lo + (hi-lo)*i/3; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`; }
+  const y0 = new Date(x0).getUTCFullYear() + 1, y1 = new Date(end).getUTCFullYear(), step = Math.max(1, Math.ceil((y1-y0+1) / ((W-L) / 60)));
+  for (let yr = y0; yr <= y1; yr += step) g += `<text x="${x(Date.UTC(yr,0,1))}" y="${H-6}" text-anchor="middle">${yr}</text>`;
+  lines.forEach((pts, i) => {
+    if (!pts.length) return;
+    g += `<path d="M${pts.map(p => x(p[0]).toFixed(1)+","+y(p[1]).toFixed(1)).join("L")}" fill="none" stroke="${color(i)}" stroke-width="2" stroke-linejoin="round"${defs[i].forecast ? ' stroke-dasharray="5 4"' : ""}/>`;
+    if (defs[i].forecast) pts.forEach(p => g += `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="3" fill="${color(i)}"/>`);
+    const e = pts.at(-1); g += `<circle cx="${x(e[0])}" cy="${y(e[1])}" r="4" fill="var(--s${i+1})" stroke="var(--surface)" stroke-width="2"/>`;
+  });
+  box.querySelector("svg")?.remove();
+  box.insertAdjacentHTML("afterbegin", `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart; the numbers are in the table below">${g}<line class="hair" y1="${T}" y2="${H-B}" stroke="var(--ink-2)" visibility="hidden"/></svg>`);
+  const svg = box.querySelector("svg"), hair = svg.querySelector(".hair"), tip = box.querySelector(".tip");
+  svg.onpointermove = (ev) => {
+    const px = ev.clientX - svg.getBoundingClientRect().left;
+    const near = pts => pts.reduce((a,b) => Math.abs(x(b[0])-px) < Math.abs(x(a[0])-px) ? b : a);
+    const hits = lines.map(p => p.length ? near(p) : null);
+    const anchor = hits.filter(Boolean).reduce((a,b) => Math.abs(x(b[0])-px) < Math.abs(x(a[0])-px) ? b : a);
+    hair.setAttribute("x1", x(anchor[0])); hair.setAttribute("x2", x(anchor[0])); hair.setAttribute("visibility", "visible");
+    tip.innerHTML = `<b>${month(anchor[2])}</b>` + hits.map((h,i) => h && h[2].slice(0,7) === anchor[2].slice(0,7) ? `<br>${esc(defs[i].name)}: ${fmt(h[1])}` : "").join("");
+    tip.style.display = "block";
+    tip.style.left = Math.max(0, Math.min(x(anchor[0]) + 10, W - tip.offsetWidth)) + "px";
+  };
+  svg.onpointerleave = () => { tip.style.display = "none"; hair.setAttribute("visibility", "hidden"); };
+}
+
+/* Horizontal bars from zero; negative values extend left. */
+function barChart(title, rows, fmt, note) {
+  rows = rows.filter(r => !nil(r[1]));
+  const card = $(`<div class="card"><h3>${esc(title)}</h3>${note ? `<small>${esc(note)}</small>` : ""}</div>`);
+  if (!rows.length) { card.append($(`<p class="muted">No data for this chart.</p>`)); return card; }
+  const lo = Math.min(0, ...rows.map(r => r[1])), hi = Math.max(0, ...rows.map(r => r[1])), span = hi - lo || 1;
+  card.append($(`<div class="bars">${rows.map(([name, v]) => `<div class="bar" title="${esc(name)}: ${esc(fmt(v))}"><span>${esc(name)}</span><span class="track"><i style="left:${(Math.min(v,0)-lo)/span*100}%;width:${Math.abs(v)/span*100}%"></i></span><span>${fmt(v)}</span></div>`).join("")}</div>`));
+  return card;
+}
+
+/* Forecasts become series so the line chart can draw them beside history. */
+D.notes.rate_forecasts.forEach((f,i) => { S["fc_rate"+i] = f.periods.map(p => [p[1], p[2]]); });
+const rateForecasts = D.notes.rate_forecasts.map((f,i) => ({key:"fc_rate"+i, name:f.short, forecast:true}));
+if (D.fed.years) for (const k of ["median","low","high"]) S["fed_"+k] = D.fed.years.map(y => [y.year + "-12-15", y[k]]);
+if (D.forecast.growth && S.value) {
+  const base = S.value.filter(p => p[0] <= D.forecast.base).at(-1);
+  S.fc_value = [base, ...Object.entries(D.forecast.growth).map(([d,g]) => [d, base[1] * (1 + g/100)])];
+}
+const rate2 = (v) => dec(v,2) + "%";
+const valueForecast = () => lineChart("Home value and Zillow's forecast", [{key:"value",name:"Typical value"},{key:"fc_value",name:"Zillow forecast",forecast:true}], usdK);
+const mortgageForecast = () => lineChart("30-year mortgage rate and forecasts", [{key:"mortgage_rate",name:"Actual"}, ...rateForecasts], rate2);
+
+/* ── building blocks ────────────────────────────────────── */
+const grid = (...cards) => { const g = $(`<div class="grid"></div>`); g.append(...cards); return g; };
+const h2 = (t) => $(`<h2>${esc(t)}</h2>`);
+const para = (t) => $(`<p>${t}</p>`);
+const stat = (label, value, sub) => $(`<div class="card"><small>${esc(label)}</small><div class="big">${value}</div><small>${sub || ""}</small></div>`);
+const stats = (...c) => { const g = grid(...c); g.style.gridTemplateColumns = "repeat(auto-fit,minmax(min(200px,100%),1fr))"; return g; };
+const table = (head, rows) => $(`<div class="card scroll"><table><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+const notes = (section) => D.notes.notes.filter(n => n.section === section).map(n =>
+  $(`<div class="card"><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p><small><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.source)}</a></small></div>`));
+const noteBlock = (section) => { const n = notes(section); const f = document.createDocumentFragment(); if (n.length) f.append(h2("Local context"), para(`<span class="muted">Written by hand, as of ${esc(D.notes.as_of)}. These do not update on their own.</span>`), grid(...n)); return f; };
+
+/* ── derived facts ──────────────────────────────────────── */
+const pop = D.population, popNow = pop.at(-1), popPrev = pop.at(-2);
+const popGrowth = popNow && popPrev ? popNow.population/popPrev.population - 1 : null;
+const rate = val("mortgage_rate");
+const metroIncome = (() => { const c = D.counties.filter(c => c.income && c.population); const t = c.reduce((a,b) => a+b.population, 0); return t ? c.reduce((a,b) => a+b.income*b.population, 0)/t : null; })();
+const priceToIncome = metroIncome && val("value") ? val("value")/metroIncome : null;
+const housingShare = metroIncome && val("payment") ? val("payment")*12/metroIncome : null;
+const supply = val("months_supply"), heat = val("heat");
+const side = nil(heat) ? "unknown" : heat >= 55 ? "sellers" : heat >= 45 ? "neither side" : "buyers";
+const permits12 = trailing("permits"), unitsNeeded = popNow ? popNow.change / 2.5 : null;
+const ranked = (key, desc = true, n = 8) => D.zips.filter(z => !nil(z[key]) && z.active >= A.min_active_listings).sort((a,b) => desc ? b[key]-a[key] : a[key]-b[key]).slice(0, n);
+const zipName = (z) => `${z.zip} ${esc(z.city)}`;
+
+function signals() {
+  const out = [];
+  const add = (q, tone, label, why) => out.push({q, tone, label, why});
+  const v = change("value");
+  if (!nil(v)) add("Are values rising or falling?", v > .01 ? "good" : v < -.01 ? "bad" : "", v > .01 ? "Rising" : v < -.01 ? "Falling" : "Flat", `Typical home value ${signed(v)} over a year, to ${usd(val("value"))}.`);
+  const i = change("inventory");
+  if (!nil(i)) add("Is inventory increasing?", "", i > .02 ? "Increasing" : i < -.02 ? "Shrinking" : "Steady", `${int(val("inventory"))} homes for sale, ${signed(i)} from a year earlier.`);
+  const d = diff("dom");
+  if (!nil(d)) add("Are homes taking longer to sell?", "", d > 2 ? "Slower" : d < -2 ? "Faster" : "About the same", `Median listing has been on the market ${int(val("dom"))} days, against ${int(ago("dom"))} a year earlier.`);
+  const c = diff("price_cuts");
+  if (!nil(c)) add("Are sellers cutting prices?", "", c > .01 ? "More often" : c < -.01 ? "Less often" : "Steady", `${pct(val("price_cuts"))} of listings had a price cut, against ${pct(ago("price_cuts"))} a year earlier.`);
+  if (!nil(permits12) && !nil(unitsNeeded)) add("Is construction outpacing demand?", "", permits12 > unitsNeeded*1.15 ? "Yes" : permits12 < unitsNeeded*.85 ? "No" : "Roughly matched", `${int(permits12)} units permitted in 12 months. Population growth of ${int(popNow.change)} in ${popNow.year} implies about ${int(unitsNeeded)} households at 2.5 people each. A rough comparison: the periods differ.`);
+  if (popNow) add("Are people moving in or out?", popNow.domestic + popNow.international > 0 ? "good" : "bad", popNow.domestic + popNow.international > 0 ? "Moving in" : "Moving out", `Net ${int(popNow.domestic)} from elsewhere in the US and ${int(popNow.international)} from abroad in ${popNow.year}.`);
+  if (!nil(heat)) add("Who does the market favor?", "", side[0].toUpperCase() + side.slice(1), `Zillow market heat index ${int(heat)} of 100 (45 to 54 is neutral). ${nil(supply) ? "" : dec(supply) + " months of supply."} Sale-to-list ratio ${pct(val("sale_to_list"))}.`);
+  return out;
+}
+const signalList = () => $(`<div class="card">${signals().map(s => `<div class="signal"><span class="pill" style="color:var(--${s.tone || "ink"})">${s.label}</span><div><h3>${s.q}</h3><small>${s.why}</small></div></div>`).join("")}</div>`);
+
+/* ── calculators and comparison ─────────────────────────── */
+const payment = (loan, ratePct) => { const r = ratePct/1200; return r ? loan*r/(1-Math.pow(1+r,-360)) : loan/360; };
+const balance = (loan, ratePct, months) => { const r = ratePct/1200, p = payment(loan, ratePct);
+  return months >= 360 ? 0 : r ? loan*Math.pow(1+r,months) - p*(Math.pow(1+r,months)-1)/r : loan - p*months; };
+
+/* Monthly figures for a rental, then the outcome of selling after o.years. */
+function cashFlow(o) {
+  const loan = o.price*(1-o.down/100), debt = payment(loan, o.rate), cash = o.price*(o.down+o.closing)/100;
+  const fixed = o.price*o.tax/1200 + o.ins/12 + o.hoa;
+  const net = (rent) => rent*(1-o.vacancy/100)*(1-o.manage/100) - rent*o.repairs/100 - fixed;
+  const noi = net(o.rent), flow = noi - debt;
+  const kept = (1-o.vacancy/100)*(1-o.manage/100) - o.repairs/100;
+  let total = 0;
+  for (let y = 0; y < o.years; y++) total += 12*(net(o.rent*Math.pow(1+o.growth/100, y)) - (y < 30 ? debt : 0));
+  const equity = o.price*Math.pow(1+o.appr/100, o.years)*(1-o.sell/100) - balance(loan, o.rate, o.years*12);
+  return {debt, noi, flow, cash, cap: noi*12/o.price, coc: cash ? flow*12/cash : null, cover: debt ? noi/debt : null,
+    breakeven: kept > 0 ? (debt+fixed)/kept : null, total, equity, profit: equity + total - cash};
+}
+
+/* Buyer and renter spend the same each month; whoever pays less for housing
+   invests the difference. Returns net worth for each, year by year. */
+function rentVsBuy(o) {
+  const loan = o.price*(1-o.down/100), pmt = payment(loan, o.rate), g = Math.pow(1+o.invest/100, 1/12);
+  let owner = 0, renter = o.price*(o.down+o.closing)/100;
+  const out = [];
+  for (let m = 1; m <= 360; m++) {
+    const value = o.price*Math.pow(1+o.appr/100, m/12);
+    const own = pmt + value*(o.tax+o.maint)/1200 + o.ins/12 + o.hoa;
+    const diff = own - o.rent*Math.pow(1+o.growth/100, Math.floor((m-1)/12));
+    renter = renter*g + Math.max(diff, 0);
+    owner = owner*g + Math.max(-diff, 0);
+    if (m % 12 === 0) out.push({year: m/12, buy: value*(1-o.sell/100) - balance(loan, o.rate, m) + owner, rent: renter});
+  }
+  return out;
+}
+const breakEven = (rows) => rows.find(r => r.buy >= r.rent)?.year ?? null;
+/* The starting rent at which buyer and renter finish level after `years`. */
+function levelRent(o, years) {
+  let lo = 0, hi = o.price / 20;
+  for (let i = 0; i < 40; i++) { const mid = (lo+hi)/2, at = rentVsBuy({...o, rent: mid})[years-1]; if (at.buy >= at.rent) hi = mid; else lo = mid; }
+  return hi;
+}
+
+const rentable = () => D.zips.filter(z => z.rent && z.value).sort((a,b) => a.zip.localeCompare(b.zip));
+const startPoint = (zip) => { const z = D.zips.find(z => z.zip === zip);
+  return z ? {price: Math.round(z.value), rent: Math.round(z.rent)} : {price: Math.round(val("value")), rent: Math.round(val("rent") || 0)}; };
+
+/* A form that starts from a ZIP's typical price and rent. Every field stays editable. */
+function calculator(fields, onChange) {
+  const card = $(`<div class="card"><form class="controls"></form></div>`), form = card.firstChild;
+  form.append($(`<label>Start from<select name="zip"><option value="">Metro typical</option>${rentable().map(z => `<option value="${z.zip}">${zipName(z)}</option>`).join("")}</select></label>`));
+  const picked = preset; preset = null;
+  if (picked) form.elements.zip.add(new Option(picked.label, "", true, true), 0);
+  const first = picked || startPoint("");
+  fields.forEach(([id, label, value, step]) => form.append($(`<label>${label}<input name="${id}" type="number" step="${step}" value="${value ?? first[id]}"></label>`)));
+  const read = () => Object.fromEntries(fields.map(([id]) => [id, parseFloat(form.elements[id].value) || 0]));
+  form.addEventListener("input", (e) => {
+    if (e.target.name === "zip") Object.entries(startPoint(e.target.value)).forEach(([k,v]) => form.elements[k].value = v);
+    onChange(read());
+  });
+  form.addEventListener("submit", e => e.preventDefault());
+  return {card, run: () => onChange(read())};
+}
+
+const rentalDefaults = () => ({down: 25, rate: +((rate || 6.5) + A.investor_rate_premium).toFixed(2), closing: 3, vacancy: 6, manage: 9, repairs: 10,
+  tax: +(A.property_tax_rate*100).toFixed(2), ins: A.insurance_annual, hoa: A.hoa_monthly, appr: 3, growth: 3, sell: 7, years: 5});
+
+function cashFlowSection(m) {
+  const d = rentalDefaults(), out = $(`<div class="stack" style="margin-top:16px"></div>`);
+  const c = calculator([["price","Purchase price",null,1000],["rent","Monthly rent",null,25],["down","Down payment %",d.down,1],["rate","Loan rate %",d.rate,.01],["closing","Closing costs %",d.closing,.5],
+    ["vacancy","Vacancy %",d.vacancy,1],["manage","Management %",d.manage,1],["repairs","Repairs and reserves %",d.repairs,1],["tax","Property tax %",d.tax,.01],["ins","Insurance a year",d.ins,100],["hoa","HOA a month",d.hoa,25],
+    ["appr","Home value growth % a year",d.appr,.5],["growth","Rent growth % a year",d.growth,.5],["sell","Selling costs %",d.sell,.5],["years","Years held",d.years,1]], (o) => {
+    o.years = Math.min(40, Math.max(1, Math.round(o.years)));
+    const r = cashFlow(o), money = (v) => (v < 0 ? "−" : "") + usd(Math.abs(v));
+    out.replaceChildren(stats(
+      stat("Cash flow a month", money(r.flow), r.flow < 0 ? "You would add this each month" : "After all costs and the loan"),
+      stat("Cash needed", usd(r.cash), "Down payment and closing costs"),
+      stat("Cash-on-cash return", pct(r.coc), "Yearly cash flow ÷ cash needed"),
+      stat("Cap rate", pct(r.cap), "Return before the loan"),
+      stat("Loan coverage", dec(r.cover, 2), "Net income ÷ loan payment; lenders often want 1.2"),
+      stat("Rent to break even", usd(r.breakeven), `Against ${usd(o.rent)} entered`)),
+      h2(`If sold after ${o.years} years`),
+      table(["","Amount"], [["Equity after selling costs and loan payoff", money(r.equity)], ["Cash flow over the period", money(r.total)], ["Less cash put in", money(-r.cash)], ["<b>Profit before income tax</b>", `<b>${money(r.profit)}</b>`]]),
+      grid(barChart("Cash flow a month by down payment", [20,25,35,50,100].map(p => [p + "%", cashFlow({...o, down: p}).flow]), money),
+        barChart("Profit by yearly change in home value", [-2,0,2,3,5].map(a => [(a > 0 ? "+" : "") + a + "%", cashFlow({...o, appr: a}).profit]), money, `After ${o.years} years`)));
+  });
+  m.append(h2("Rental cash flow"), para(`Price and rent start from the ZIP's typical figures. Replace them with a real property's numbers before relying on the result. The loan rate adds ${dec(A.investor_rate_premium,2)} points to today's 30-year rate for a rental loan; ask a lender for yours.`), c.card, out);
+  c.run();
+}
+
+function rentBuySection(m) {
+  const out = $(`<div class="stack" style="margin-top:16px"></div>`);
+  const c = calculator([["price","Home price",null,1000],["rent","Rent for a similar home",null,25],["down","Down payment %",A.down_payment*100,1],["rate","Mortgage rate %",rate || 6.5,.01],["closing","Buying costs %",3,.5],["sell","Selling costs %",7,.5],
+    ["tax","Property tax %",+(A.property_tax_rate*100).toFixed(2),.01],["maint","Upkeep % of value a year",1,.25],["ins","Insurance a year",A.insurance_annual,100],["hoa","HOA a month",A.hoa_monthly,25],["appr","Home value growth % a year",3,.5],["growth","Rent growth % a year",3,.5],["invest","Return on money invested %",6,.5],["stay","Years you expect to stay",7,1]], (o) => {
+    const rows = rentVsBuy(o), even = breakEven(rows), stay = Math.min(30, Math.max(1, Math.round(o.stay))), at = rows[stay-1], gap = at.buy - at.rent;
+    out.replaceChildren(stats(
+      stat("Buying comes out ahead from", even ? `Year ${even}` : "Not within 30 years", "At the assumptions entered"),
+      stat(`After ${stay} years`, gap >= 0 ? "Buying wins" : "Renting wins", `By ${usd(Math.abs(gap))} in net worth`),
+      stat("Buying wins if rent is at least", usd(levelRent(o, stay)), `A month today, staying ${stay} years`),
+      stat("Monthly cost to own, first month", usd(payment(o.price*(1-o.down/100), o.rate) + o.price*(o.tax+o.maint)/1200 + o.ins/12 + o.hoa), `Against ${usd(o.rent)} rent`)),
+      grid(barChart("Buyer's net worth minus renter's", [1,2,3,5,7,10,15,20,30].map(y => [`Year ${y}`, rows[y-1].buy - rows[y-1].rent]), v => (v < 0 ? "−" : "+") + usdK(Math.abs(v)), "Below zero, renting is ahead"),
+        barChart("Years to break even, by home value growth", [0,1,2,3,4,5].map(a => [`${a}% a year`, breakEven(rentVsBuy({...o, appr: a})) ?? 31]), v => v > 30 ? "30+" : String(v), "Shorter is better for buying")));
+  });
+  m.append(h2("Rent or buy"), para(`Both people spend the same each month, and whoever pays less for housing invests the difference. Income tax effects are left out.`),
+    para(`<span class="muted">A ZIP's typical rent includes apartments, while its typical value is houses and condos. For a fair answer, enter the rent for a home like the one you would buy.</span>`), c.card, out);
+  c.run();
+}
+
+let compared = null, mapMetric = "value";
+const MAP_METRICS = {value:["Typical value",usdK], chg1:["1-year change",signed], rent:["Rent",usd], yield:["Gross yield",pct], dom:["Days on market",int], price_cuts:["Share with price cuts",pct]};
+function zipMap(chosen, toggle) {
+  const [label, fmt] = MAP_METRICS[mapMetric];
+  const pts = D.zips.filter(z => !nil(z.lat));
+  if (!pts.length) return $(`<div class="card"><p class="muted">No map: ZIP locations were unavailable at the last build.</p></div>`);
+  const k = Math.cos(36.1*Math.PI/180), xs = pts.map(z => z.lon*k), ys = pts.map(z => z.lat);
+  const x0 = Math.min(...xs), y1 = Math.max(...ys), W = 640, s = (W-40)/(Math.max(...xs)-x0), H = (y1-Math.min(...ys))*s + 40;
+  const sorted = pts.map(z => z[mapMetric]).filter(v => !nil(v)).sort((a,b) => a-b);
+  const shade = (v) => nil(v) ? "var(--rule)" : `color-mix(in srgb,var(--s1) ${Math.round(12 + 88*sorted.indexOf(v)/Math.max(1,sorted.length-1))}%,var(--surface))`;
+  let names = "";
+  const dots = pts.map(z => { const x = 20 + (z.lon*k-x0)*s, y = 20 + (y1-z.lat)*s, i = chosen.indexOf(z.zip);
+    return `<circle data-zip="${z.zip}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i < 0 ? 7 : 9}" fill="${shade(z[mapMetric])}" stroke="${i < 0 ? "var(--ink-2)" : "var(--ink)"}" stroke-width="${i < 0 ? .5 : 3}"><title>${zipName(z)}: ${fmt(z[mapMetric])}</title></circle>${i < 0 || !(names += `<text x="${x}" y="${y-13}" text-anchor="middle">${z.zip}</text>`) ? "" : ""}`; }).join("") + names;
+  const card = $(`<div class="card map"><h3>${label} by ZIP</h3><small>Darker is higher, ranked from ${fmt(sorted[0])} to ${fmt(sorted.at(-1))}. Dots mark ZIP centres. Select one to add or remove it.</small><svg viewBox="0 0 ${W} ${Math.round(H)}" role="img" aria-label="Map of ZIP codes; the same figures are in the Neighborhoods table">${dots}</svg></div>`);
+  card.addEventListener("click", e => { const z = e.target.closest("circle")?.dataset.zip; if (z) toggle(z); });
+  return card;
+}
+
+function compareSection(m) {
+  const list = D.zips.slice().sort((a,b) => a.zip.localeCompare(b.zip));
+  compared ??= ["37206", "37211"].filter(z => list.some(x => x.zip === z));
+  const slots = [0,1,2,3], ctl = $(`<div class="controls">${slots.map(i => `<label>ZIP ${i+1}<select data-i="${i}"><option value="">None</option>${list.map(z => `<option value="${z.zip}">${zipName(z)}</option>`).join("")}</select></label>`).join("")}<label>Colour the map by<select data-map>${Object.entries(MAP_METRICS).map(([k,[l]]) => `<option value="${k}">${l}</option>`).join("")}</select></label></div>`);
+  const numbers = $(`<div class="stack full"></div>`), history = $(`<div class="stack"></div>`), map = $(`<div class="stack"></div>`);
+  let mine = null;
+  const update = () => {
+    slots.forEach(i => ctl.querySelector(`[data-i="${i}"]`).value = compared[i] || "");
+    ctl.querySelector("[data-map]").value = mapMetric;
+    map.replaceChildren(zipMap(compared, z => { compared = compared.includes(z) ? compared.filter(x => x !== z) : [...compared, z].slice(-4); update(); }));
+    const zs = compared.map(z => list.find(x => x.zip === z)).filter(Boolean);
+    const rows = [["Typical value","value",usd],["1 year","chg1",signed],["3 years","chg3",signed],["5 years","chg5",signed],["10 years","chg10",v => signed(v,0)],["Typical rent","rent",usd],["Rent, 1 year","rent_1y",signed],["Gross yield","yield",pct],["Median list price","list_price",usd],["List price per sq ft","ppsf",usd],["Active listings","active",int],["Listings, 1 year","active_yy",signed],["Days on market","dom",int],["Share with price cuts","price_cuts",pct]]
+      .map(([l,k,f]) => [l, ...zs.map(z => f(z[k]))]);
+    rows.push(["Monthly cost to buy", ...zs.map(z => usd(monthly(z.value, rate)))]);
+    rows.push(["Rental cash flow a month", ...zs.map(z => { if (!z.rent) return "–"; const f = cashFlow({...rentalDefaults(), price: z.value, rent: z.rent}).flow; return (f < 0 ? "−" : "+") + usd(Math.abs(f)); })]);
+    numbers.replaceChildren(zs.length ? table(["", ...zs.map(z => `${z.zip} ${z.city}`)], rows) : $(`<div class="card"><p class="muted">Pick a ZIP above or on the map.</p></div>`));
+    slots.forEach(i => delete S["_c"+i]);
+    zs.forEach((z,i) => S["_c"+i] = D.zip_history[z.zip]);
+    const at = mine ? charts.indexOf(mine) : -1;
+    if (at >= 0) charts.splice(at, 1);
+    history.replaceChildren(zs.length ? lineChart("Typical home value", zs.map((z,i) => ({key:"_c"+i, name:`${z.zip} ${z.city}`})), usdK, "Quarterly, Zillow") : "");
+    mine = zs.length ? charts.at(-1) : null;
+    if (history.isConnected) mine?.();
+  };
+  ctl.addEventListener("change", e => {
+    if (e.target.dataset.i) compared = slots.map(i => ctl.querySelector(`[data-i="${i}"]`).value).filter((z,i,a) => z && a.indexOf(z) === i);
+    else mapMetric = e.target.value;
+    update();
+  });
+  m.append(h2("Compare ZIPs"), ctl, numbers, history, map, para(`<span class="muted">Monthly cost uses today's rate with ${pct(A.down_payment,0)} down. Cash flow uses the defaults on the Rental cash flow tab.</span>`));
+  update();
+}
+
+/* ── look up any ZIP or county ──────────────────────────── */
+const files = {};
+const load = (name) => files[name] ??= fetch(`lookup/${name}.json`).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .catch(e => { delete files[name]; throw e; });
+let query = "", preset = null;
+
+const countyLabel = (c) => `${c.name}, ${c.state}`;
+const plain = (s) => s.toLowerCase().replace(/\b(county|parish|borough|census area|municipality|city and)\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+function findCounties(rows, text) {
+  const q = plain(text); if (!q) return [];
+  const all = Object.entries(rows).filter(([,c]) => c.name && c.state);
+  const exact = all.filter(([,c]) => plain(c.name) === q || plain(countyLabel(c)) === q);
+  return exact.length ? exact : all.filter(([,c]) => plain(countyLabel(c)).startsWith(q)).slice(0, 12);
+}
+const seriesFrom = (key, dates, rec) => { S[key] = (rec.history || []).map((v,i) => [dates[i], v]).filter(p => p[1] !== null); };
+
+const ROWS = [["Typical home value","value",usd],["1 year","chg1",signed],["3 years","chg3",signed],["5 years","chg5",signed],["10 years","chg10",v => signed(v,0)],["Typical rent","rent",usd],["Rent, 1 year","rent_1y",signed],["Gross yield","yield",pct],["Median list price","list_price",usd],["List price per sq ft","ppsf",usd],["Active listings","active",int],["Listings, 1 year","active_yy",signed],["Days on market","dom",int],["Share with price cuts","price_cuts",pct]];
+
+function breakdown(out, title, sub, rec, others, dates) {
+  const cost = nil(rec.value) || nil(rate) ? null : monthly(rec.value, rate);
+  const flow = rec.rent && rec.value ? cashFlow({...rentalDefaults(), price: rec.value, rent: rec.rent}).flow : null;
+  out.append(h2(title), para(sub));
+  out.append(stats(
+    stat("Typical home value", usd(rec.value), nil(rec.chg1) ? "" : signed(rec.chg1) + " in a year"),
+    stat("Typical rent", usd(rec.rent), nil(rec.rent_1y) ? "" : signed(rec.rent_1y) + " in a year"),
+    stat("Monthly cost to buy", usd(cost), `${pct(A.down_payment,0)} down at ${dec(rate,2)}%`),
+    stat("Rental cash flow", nil(flow) ? "–" : (flow < 0 ? "−" : "+") + usd(Math.abs(flow)), "A month, with the cash flow tab's defaults"),
+    stat("Active listings", int(rec.active), nil(rec.active_yy) ? "" : signed(rec.active_yy) + " in a year"),
+    stat("Days on market", int(rec.dom), nil(rec.price_cuts) ? "" : pct(rec.price_cuts,0) + " of listings cut their price")));
+  if (rec.value) {
+    const go = $(`<div class="controls">${[["cashflow","Run a rental cash flow"],["rentbuy","Compare renting and buying"]].map(([k,l]) => `<button type="button" class="range" data-go="${k}">${l}</button>`).join("")}</div>`);
+    go.addEventListener("click", e => { const k = e.target.dataset.go; if (!k) return; preset = {label: title, price: Math.round(rec.value), rent: Math.round(rec.rent || 0)}; location.hash = k; });
+    out.append(go);
+  }
+  if (rec.state !== "TN") out.append(para(`<span class="muted">Monthly cost and cash flow use Tennessee property tax and insurance assumptions. Both differ a lot by place, so enter local figures in the calculators.</span>`));
+  if (others.some(o => o[0] === "Nashville metro")) out.append(para(`<span class="muted">Listings and price cuts are blank for the metro because its source counts them differently.</span>`));
+  out.append(table(["", ...[title, ...others.map(o => o[0])]], ROWS.map(([l,k,f]) => [l, f(rec[k]), ...others.map(o => f(o[1][k]))])));
+  const defs = [];
+  [[title, rec, dates.own], ...others.map(o => [o[0], o[1], o[2]])].forEach(([name, r, d], i) => {
+    if (!r.history || !d) return;
+    seriesFrom("_l"+i, d, r); defs.push({key:"_l"+i, name});
+  });
+  if (defs.length) out.append(lineChart("Typical home value over time", defs, usdK, "Quarterly, Zillow"));
+}
+
+const metroRecord = () => { const l = (k) => val(k); return {value: l("value"), chg1: change("value",1), chg3: change("value",3), chg5: change("value",5), chg10: change("value",10),
+  rent: l("rent"), rent_1y: change("rent"), yield: l("gross_yield"), list_price: l("list_price"), ppsf: l("list_ppsf"), dom: l("dom"),
+  history: S.value.map(p => p[1])}; };
+
+async function search(out, text) {
+  const counties = await load("counties"), metro = ["Nashville metro", metroRecord(), S.value.map(p => p[0])];
+  const frag = $(`<div class="stack full"></div>`);
+  if (/^\d+$/.test(text)) {
+    if (text.length !== 5) return out.replaceChildren(para("Enter all five digits of the ZIP."));
+    const file = await load("zips" + text[0]), rec = file.rows[text];
+    if (!rec) return out.replaceChildren(para(`No data for ZIP ${esc(text)}. PO box and very small ZIPs are not covered.`));
+    const county = counties.rows[rec.fips];
+    const sub = `${esc(rec.city || "")}, ${esc(rec.state || "")}${county ? ` · <a href="#lookup" data-find="${esc(countyLabel(county))}">${esc(county.name)}</a>` : ""}`;
+    breakdown(frag, `ZIP ${text}`, sub, rec, [...(county ? [[county.name, county, counties.dates]] : []), metro], {own: file.dates});
+  } else {
+    const hits = findCounties(counties.rows, text);
+    if (!hits.length) return out.replaceChildren(para(`No county matches “${esc(text)}”. Try a name with its state, such as Davidson, TN.`));
+    if (hits.length > 1) return out.replaceChildren(para(`More than one county matches. Pick one:`), $(`<div class="controls">${hits.map(([,c]) => `<button type="button" class="range" data-find="${esc(countyLabel(c))}">${esc(countyLabel(c))}</button>`).join("")}</div>`));
+    const rec = hits[0][1];
+    breakdown(frag, countyLabel(rec), "County", rec, [metro], {own: counties.dates});
+    frag.append(h2("People and income"), stats(
+      stat("Population", int(rec.population), nil(rec.pop_growth) ? "" : signed(rec.pop_growth) + " in 2025"),
+      stat("Net moves from elsewhere in the US", int(rec.domestic), "2025"),
+      stat("Net arrivals from abroad", int(rec.international), "2025"),
+      stat("Median household income", usd(rec.income), "Census estimate, 2024"),
+      stat("Home value to income", dec(rec.price_to_income), "Typical value ÷ income")));
+    const zips = rec.zips || [];
+    const parts = await Promise.all([...new Set(zips.map(z => z[0]))].map(d => load("zips" + d)));
+    const rows = zips.map(z => [z, parts.map(p => p.rows[z]).find(Boolean)]).sort((a,b) => (b[1].value || 0) - (a[1].value || 0));
+    if (rows.length) {
+      frag.append(h2("ZIPs in this county"), table(["ZIP","Place","Typical value","1 year","Rent","Yield","Listings","Days"],
+        rows.map(([z,r]) => [`<a href="#lookup" data-find="${z}">${z}</a>`, esc(r.city || ""), usd(r.value), signed(r.chg1), usd(r.rent), pct(r.yield), int(r.active), int(r.dom)])));
+    }
+  }
+  const before = charts.length;
+  out.replaceChildren(frag);
+  if (before) rangeBar();
+}
+
+function lookupSection(m) {
+  const form = $(`<form class="controls" role="search"><label>ZIP code or county<input id="find" type="search" list="countylist" placeholder="37206 or Davidson, TN" autocomplete="off" size="30"></label><button class="range">Look up</button><datalist id="countylist"></datalist></form>`);
+  const out = $(`<div></div>`), input = form.querySelector("input");
+  const run = (text) => {
+    query = text.trim(); input.value = query;
+    main.querySelector(".rangebar")?.remove();
+    if (!query) return out.replaceChildren();
+    const mine = query;
+    out.replaceChildren(para("Loading…"));
+    const holder = $(`<div></div>`);
+    charts.length = 0;
+    search(holder, query).then(() => { if (query !== mine) return; out.replaceChildren(holder); if (charts.length) rangeBar(); })
+      .catch(() => out.replaceChildren(para("The lookup data could not be loaded. Open the page from the local server or the published link, not as a saved file.")));
+  };
+  form.addEventListener("submit", e => { e.preventDefault(); run(input.value); });
+  out.addEventListener("click", e => { const t = e.target.closest("[data-find]"); if (!t) return; e.preventDefault(); run(t.dataset.find); scrollTo(0, 0); });
+  m.append(h2("Look up a ZIP or county"), para("Any US ZIP code or county. Figures come from Zillow, Realtor.com and the Census Bureau; a dash means a source has no figure there."), form, out);
+  load("counties").then(c => form.querySelector("datalist").innerHTML = Object.values(c.rows).filter(c => c.name && c.state).map(c => `<option value="${esc(countyLabel(c))}">`).join("")).catch(() => {});
+  if (query) run(query);
+}
+
+/* ── sections ───────────────────────────────────────────── */
+const SECTIONS = {
+overview: ["Overview", (m) => {
+  const holder = $(`<div></div>`);
+  const core = () => {
+    const rel = (k) => signed(change(k, years));
+    const abs = (k, d, unit = "") => { const was = ago(k, years); if (nil(was) || nil(val(k))) return "–"; const x = val(k) - was; return (x > 0 ? "+" : "") + x.toFixed(d) + unit; };
+    const popThen = pop.find(p => p.year === popNow?.year - years);
+    const rows = [
+      ["Median sale price", usd(val("sale_price")), signed(change("sale_price")), rel("sale_price"), month(last("sale_price")[0])],
+      ["List price per sq ft", usd(val("list_ppsf")), signed(change("list_ppsf")), rel("list_ppsf"), month(last("list_ppsf")[0])],
+      ["Months of inventory", dec(supply), nil(diff("months_supply")) ? "–" : (diff("months_supply") > 0 ? "+" : "") + dec(diff("months_supply")), abs("months_supply", 1), month(last("months_supply")[0])],
+      ["Median days on market", int(val("dom")), nil(diff("dom")) ? "–" : (diff("dom") > 0 ? "+" : "") + int(diff("dom")) + " days", abs("dom", 0, " days"), month(last("dom")[0])],
+      ["Sale-to-list ratio", pct(val("sale_to_list")), signed(change("sale_to_list")), rel("sale_to_list"), month(last("sale_to_list")[0])],
+      ["Newly pending sales", int(val("pending")), signed(change("pending")), rel("pending"), month(last("pending")[0])],
+      ["New listings", int(val("new_listings")), signed(change("new_listings")), rel("new_listings"), month(last("new_listings")[0])],
+      ["Rent (typical asking)", usd(val("rent")), signed(change("rent")), rel("rent"), month(last("rent")[0])],
+      ["Population growth", signed(popGrowth), popNow ? int(popNow.change) + " people" : "–", popThen ? signed(popNow.population/popThen.population - 1) : "–", popNow?.year ?? "–"],
+      ["Monthly cost to buy, share of income", pct(housingShare, 0), signed(change("payment")) + " payment", nil(change("payment", years)) ? "–" : rel("payment") + " payment", month(last("payment")[0])]];
+    holder.replaceChildren(table(["Metric","Latest","Change in 1 year",`Change over ${years} years`,"As of"], rows));
+  };
+  charts.push(core);
+  m.append(h2("Core indicators"), holder, para(`<span class="muted">A dash means the source does not go back that far.</span>`));
+  const best = ranked("chg1", true, 3).map(zipName).join(", "), high = ranked("yield", true, 3).map(zipName).join(", ");
+  const q = [
+    ["Where is the market today?", `Typical home value ${usd(val("value"))}, ${int(val("inventory"))} homes for sale, ${dec(supply)} months of supply. Conditions favor ${side}.`],
+    ["Where has it been?", `Values are ${signed(change("value",1))} over 1 year, ${signed(change("value",3))} over 3, ${signed(change("value",5))} over 5 and ${signed(change("value",10),0)} over 10.`],
+    ["What is driving it?", `Population ${signed(popGrowth)} in ${popNow?.year}, unemployment ${dec(val("unemployment"))}%, jobs ${signed(change("jobs_thousands"))} in a year, 30-year mortgage ${dec(rate,2)}%.`],
+    ["Where is it going?", D.forecast.growth ? `Zillow forecasts ${dec(Object.values(D.forecast.growth).at(-1))}% change in metro home values by ${month(Object.keys(D.forecast.growth).at(-1))}. A forecast, with real error.` : "No forecast available."],
+    ["Where are the opportunities?", `Strongest 1-year value change: ${best}. Highest gross rent yield: ${high}. See Neighborhoods.`]];
+  m.append(h2("Five questions"), grid(...q.map(([a,b]) => $(`<div class="card"><h3>${a}</h3><p>${b}</p></div>`))));
+  m.append(h2("At a glance"), grid(
+    lineChart("Metro home value", [{key:"value",name:"Typical value"}], usdK, "Zillow Home Value Index, seasonally adjusted"),
+    mortgageForecast(), valueForecast(),
+    lineChart("Months of inventory", [{key:"months_supply",name:"Months"}], v => dec(v)),
+    lineChart("Rent", [{key:"rent",name:"Typical asking rent"}], usd),
+    lineChart("Monthly cost of a typical home", [{key:"payment",name:"Payment, tax and insurance"}], usd)));
+}],
+lookup: ["Look up", lookupSection],
+pricing: ["Pricing", (m) => {
+  m.append(h2("Appreciation"), stats(...[1,3,5,10].map(y => { const c = change("value",y); return stat(`${y}-year change`, signed(c), nil(c) || y === 1 ? "" : `${signed(Math.pow(1+c,1/y)-1)} a year`); })));
+  m.append(grid(barChart("Change in typical value", [1,3,5,10].map(y => [`${y} year${y > 1 ? "s" : ""}`, change("value",y)]), signed),
+    lineChart("New construction sales per month", [{key:"new_con_sales",name:"Sales"}], int)));
+  m.append(h2("Prices"), grid(
+    lineChart("Asking price and sale price", [{key:"list_price",name:"Median list price"},{key:"sale_price",name:"Median sale price"}], usdK),
+    lineChart("Asking price per square foot", [{key:"list_ppsf",name:"List price per sq ft"}], usd),
+    lineChart("By property type", [{key:"value_sfr",name:"Single-family"},{key:"value_condo",name:"Condo"}], usdK, "Typical value"),
+    lineChart("By price range", [{key:"value_low",name:"Bottom third"},{key:"value",name:"Middle"},{key:"value_high",name:"Top third"}], usdK, "Typical value"),
+    lineChart("New construction and all sales", [{key:"new_con_price",name:"New construction"},{key:"sale_price",name:"All sales"}], usdK, "Median sale price")));
+  m.append(para(`<span class="muted">Prices by neighborhood are on the Neighborhoods tab.</span>`));
+}],
+supply: ["Supply and demand", (m) => {
+  m.append(stats(
+    stat("Months of inventory", dec(supply), "For-sale homes ÷ monthly sales"),
+    stat("Sales per new listing", dec(val("sales_per_listing"),2), "Listing-to-sale ratio"),
+    stat("Sold above list", pct(val("above_list")), "Nearest measure of multiple offers"),
+    stat("Days to pending", int(val("days_pending")), month(last("days_pending")[0]))));
+  m.append(h2("Trends"), grid(
+    lineChart("Homes for sale", [{key:"inventory",name:"For sale"}], int),
+    lineChart("Listings, pendings and sales per month", [{key:"new_listings",name:"New listings"},{key:"pending",name:"Newly pending"},{key:"sales",name:"Sales"}], int),
+    lineChart("Months of inventory", [{key:"months_supply",name:"Months"}], v => dec(v)),
+    lineChart("Median days on market", [{key:"dom",name:"Days"}], int),
+    lineChart("Sale-to-list ratio", [{key:"sale_to_list",name:"Sale ÷ list"}], v => pct(v)),
+    lineChart("Listings with a price cut", [{key:"price_cuts",name:"Share"}], v => pct(v,0)),
+    lineChart("Days to pending", [{key:"days_pending",name:"Days"}], int),
+    lineChart("Sold above list price", [{key:"above_list",name:"Share"}], v => pct(v,0)),
+    lineChart("Market heat index", [{key:"heat",name:"Index"}], int, "Under 45 favors buyers, over 54 favors sellers"),
+    lineChart("Sales per new listing", [{key:"sales_per_listing",name:"Ratio"}], v => dec(v,2))));
+}],
+buyers: ["Buyers and sellers", (m) => {
+  if (D.buyers.length) m.append(h2("Who is borrowing to buy"), para(`Home-purchase loans by intended use. Cash purchases are not in this data.`),
+    table(["Year","Loans","Primary home","Second home","Investment"], D.buyers.slice().reverse().map(b => { const t = b.primary+b.second+b.investor; return [b.year, int(t), pct(b.primary/t), pct(b.second/t), pct(b.investor/t)]; })));
+  if (D.buyers.length) m.append(grid(
+    barChart("Home-purchase loans", D.buyers.map(b => [String(b.year), b.primary+b.second+b.investor]), int),
+    barChart("Investment-property share of loans", D.buyers.map(b => [String(b.year), b.investor/(b.primary+b.second+b.investor)]), pct)));
+  const g = D.migration;
+  if (g.states) m.append(h2("Moving in from elsewhere"), para(`Tax households, ${esc(g.period)}: ${int(g.in_total)} moved into the metro from outside it and ${int(g.out_total)} left. ${pct(g.in_out_of_state/g.in_total,0)} of arrivals came from outside Tennessee. This counts all movers, renters included.`),
+    table(["Origin state","Moved in","Moved out","Net"], g.states.map(s => [esc(s.state), int(s.in), int(s.out), int(s.in-s.out)])));
+  if (g.states) m.append(grid(
+    barChart("Households arriving, by origin", g.states.filter(s => s.state !== "TN").map(s => [s.state, s.in]), int, "Outside Tennessee"),
+    barChart("Net gain by origin", g.states.map(s => [s.state, s.in - s.out]), int, "Arrivals less departures")));
+  m.append(noteBlock("buyers"));
+}],
+rentals: ["Rentals and investing", (m) => {
+  const y = val("gross_yield"), net = nil(y) ? null : y * (1 - A.operating_expense_ratio);
+  m.append(stats(
+    stat("Typical asking rent", usd(val("rent")), signed(change("rent")) + " in a year"),
+    stat("Gross yield", pct(y), `Rent-to-price ${pct(y/12,2)} a month`),
+    stat("Yield after expenses", pct(net), `Assumes ${pct(A.operating_expense_ratio,0)} of rent goes to costs`),
+    stat("Tennessee rental vacancy", nil(val("rental_vacancy_state")) ? "–" : dec(val("rental_vacancy_state")) + "%", `Statewide, ${last("rental_vacancy_state")[0]?.slice(0,4) ?? ""}`)));
+  if (!nil(net) && !nil(rate)) m.append(para(`At ${pct(net)} after expenses against a ${dec(rate,2)}% mortgage, ${net*100 < rate ? "a typical financed purchase would not cover its borrowing cost from rent; returns would rest on appreciation or on buying below typical value." : "typical rent covers the borrowing rate."}`));
+  m.append(h2("Trends"), grid(lineChart("Rent", [{key:"rent",name:"Typical asking rent"}], usd), lineChart("Gross rent yield", [{key:"gross_yield",name:"Yearly rent ÷ value"}], v => pct(v)),
+    lineChart("Tennessee rental vacancy", [{key:"rental_vacancy_state",name:"Vacancy"}], v => dec(v) + "%", "Yearly, statewide"),
+    lineChart("Tennessee homeownership rate", [{key:"homeownership_state",name:"Owners"}], v => dec(v) + "%", "Yearly, statewide"),
+    barChart("Highest gross yield by ZIP", ranked("yield").map(z => [`${z.zip} ${z.city}`, z.yield]), pct),
+    barChart("Rent by those ZIPs", ranked("yield").map(z => [`${z.zip} ${z.city}`, z.rent]), usd)));
+  m.append(h2("Highest gross yield by ZIP"), table(["ZIP","Rent","Home value","Gross yield","Rent in a year"], ranked("yield").map(z => [zipName(z), usd(z.rent), usd(z.value), pct(z.yield), signed(z.rent_1y)])),
+    para(`<span class="muted">Rent covers houses and apartments while value covers houses and condos, so treat ZIP yields as a screen, then price the actual property.</span>`), noteBlock("rentals"));
+}],
+economy: ["Economy", (m) => {
+  m.append(stats(
+    stat("Population", int(popNow?.population), `${signed(popGrowth)} in ${popNow?.year}`),
+    stat("Unemployment", nil(val("unemployment")) ? "–" : dec(val("unemployment")) + "%", month(last("unemployment")[0])),
+    stat("Jobs", nil(val("jobs_thousands")) ? "–" : int(val("jobs_thousands")*1000), signed(change("jobs_thousands")) + " in a year"),
+    stat("Median household income", usd(metroIncome), "Population-weighted county medians")));
+  m.append(grid(
+    barChart("Population", pop.map(p => [String(p.year), p.population]), int),
+    barChart("Net arrivals from elsewhere in the US", pop.map(p => [String(p.year), p.domestic]), int),
+    barChart("Net arrivals from abroad", pop.map(p => [String(p.year), p.international]), int),
+    barChart("Births less deaths", pop.map(p => [String(p.year), p.natural]), int)));
+  m.append(h2("Population change"), table(["Year","Population","Change","Births less deaths","From elsewhere in US","From abroad"], pop.slice().reverse().map(p => [p.year, int(p.population), int(p.change), int(p.natural), int(p.domestic), int(p.international)])));
+  m.append(h2("Trends"), grid(
+    lineChart("Jobs (thousands)", [{key:"jobs_thousands",name:"Nonfarm jobs"}], int),
+    lineChart("Unemployment rate", [{key:"unemployment",name:"Rate"}], v => dec(v) + "%"),
+    lineChart("Housing units permitted per month", [{key:"permits",name:"Units"}], int)), noteBlock("economy"));
+}],
+affordability: ["Affordability", (m) => {
+  m.append(stats(
+    stat("30-year mortgage rate", nil(rate) ? "–" : dec(rate,2) + "%", `US average, ${last("mortgage_rate")[0] ?? ""}`),
+    stat("Home value to income", dec(priceToIncome), "Typical value ÷ household income"),
+    stat("Monthly cost to buy", usd(val("payment")), `${pct(housingShare,0)} of median income, at ${month(last("payment")[0])} rates`),
+    stat("Income Zillow says a buyer needs", usd(val("income_needed")), "With 20% down")));
+  m.append(h2("Payment calculator"));
+  const calc = $(`<div class="card"><form class="controls"></form><div class="big" id="out"></div><p class="muted" id="need"></p></div>`);
+  const form = calc.querySelector("form");
+  [["price","Home price",Math.round(val("value")||400000),1000],["down","Down payment %",A.down_payment*100,.5],["rate","Interest rate %",rate||6.5,.01],["tax","Property tax %",+(A.property_tax_rate*100).toFixed(2),.01],["ins","Insurance a year",A.insurance_annual,100],["hoa","HOA a month",A.hoa_monthly,25]]
+    .forEach(([id,l,v,s]) => form.append($(`<label for="${id}">${l}<input id="${id}" type="number" min="0" step="${s}" value="${v}"></label>`)));
+  const run = () => {
+    const n = id => Math.max(0, parseFloat(calc.querySelector("#"+id).value) || 0);
+    const loan = n("price") * (1 - Math.min(n("down"),100)/100), r = n("rate")/1200;
+    const pi = r ? loan*r/(1-Math.pow(1+r,-360)) : loan/360, total = pi + n("price")*n("tax")/1200 + n("ins")/12 + n("hoa");
+    calc.querySelector("#out").textContent = usd(total) + " a month";
+    calc.querySelector("#need").textContent = `${usd(pi)} of that is principal and interest. Cash down ${usd(n("price")-loan)}. Income needed to keep this at 28% of gross pay: ${usd(total*12/.28)} a year. Excludes closing costs and mortgage insurance.`;
+  };
+  form.addEventListener("input", run); form.addEventListener("submit", e => e.preventDefault()); run();
+  m.append(calc, para(`<span class="muted">Typical minimum down payments: 3% conventional, 3.5% FHA, none for VA. Under 20% down usually adds mortgage insurance.</span>`));
+  m.append(h2("Trends"), grid(
+    lineChart("Mortgage rate", [{key:"mortgage_rate",name:"30-year fixed"}], v => dec(v) + "%"),
+    lineChart("Monthly cost of a typical home", [{key:"payment",name:"Payment, tax and insurance"}], usd, "Uses each month's rate and today's tax and insurance assumptions"),
+    lineChart("Income needed to buy", [{key:"income_needed",name:"Zillow estimate"}], usdK, "With 20% down"),
+    barChart("Home value to income, by county", D.counties.map(c => [c.county, c.price_to_income]), v => dec(v))), noteBlock("affordability"));
+}],
+rates: ["Interest rates", (m) => {
+  m.append(stats(
+    stat("30-year fixed", rate2(rate), `${nil(diff("mortgage_rate")) ? "–" : (diff("mortgage_rate") > 0 ? "+" : "") + dec(diff("mortgage_rate"),2)} points in a year, ${last("mortgage_rate")[0] ?? ""}`),
+    stat("15-year fixed", rate2(val("mortgage_15")), last("mortgage_15")[0] ?? ""),
+    stat("10-year Treasury", rate2(val("treasury_10")), "Mortgage rates tend to follow it"),
+    stat("Fed funds rate", rate2(val("fed_funds")), "The rate the Fed sets")));
+  m.append(h2("Predicted rates"), grid(mortgageForecast(),
+    lineChart("Fed funds rate and the Fed's projections", [{key:"fed_funds",name:"Actual"},{key:"fed_median",name:"Median projection",forecast:true},{key:"fed_high",name:"High end of range",forecast:true},{key:"fed_low",name:"Low end of range",forecast:true}], rate2, "Year-end projections by Fed officials")));
+  const f = D.notes.rate_forecasts;
+  m.append(table(["30-year forecast","Period","Rate","Monthly cost of a typical home","Published","Source"], f.flatMap(x => x.periods.map(p => {
+    const cost = monthly(val("value"), p[2]);
+    return [esc(x.name), esc(p[0]), rate2(p[2]), usd(cost), esc(x.published), `<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.source)}</a>`]; }))));
+  const oldest = Math.max(...f.map(x => (Date.now() - Date.parse(x.published)) / 864e5));
+  m.append(para(`<span class="muted">Mortgage forecasts are copied in by hand and do not update on their own.${oldest > 75 ? " <b>At least one is over 75 days old.</b>" : ""} Forecasters revise them often: Fannie Mae's 2027 figure moved from 7.5% in October to 7.2% in November.</span>`));
+  if (D.fed.years) m.append(h2("Fed projections"), table(["End of year","Median","Lowest","Highest"], [...D.fed.years.map(y => [y.year, rate2(y.median), rate2(y.low), rate2(y.high)]), ["Longer run", rate2(D.fed.longer_run), "–", "–"]]),
+    para(`<span class="muted">Released ${esc(D.fed.released)}. These update automatically. The Fed does not project mortgage rates.</span>`));
+  m.append(h2("What a different rate would cost"), grid(barChart("Monthly cost by mortgage rate", [5,5.5,6,6.5,7,7.5,8].map(r => [r + "%", monthly(val("value"), r)]), usd, `Typical home at ${usd(val("value"))}, 20% down, with tax and insurance`)));
+  m.append(h2("History"), grid(
+    lineChart("Mortgage and Treasury rates", [{key:"mortgage_rate",name:"30-year"},{key:"mortgage_15",name:"15-year"},{key:"treasury_10",name:"10-year Treasury"}], rate2),
+    lineChart("Short-term rates", [{key:"fed_funds",name:"Fed funds"},{key:"treasury_2",name:"2-year Treasury"}], rate2),
+    lineChart("Gap between mortgage and 10-year Treasury", [{key:"spread",name:"Points"}], v => dec(v,2))));
+}],
+areas: ["Neighborhoods", (m) => {
+  m.append(h2("Counties"), table(["County","Population","Growth","Home value","1 year","5 years","Value to income","Active listings","Days on market"],
+    D.counties.map(c => [esc(c.county), int(c.population), signed(c.pop_growth), usdK(c.value), signed(c.chg1), signed(c.chg5), dec(c.price_to_income), int(c.active), int(c.dom)])));
+  m.append(grid(
+    barChart("Home value by county", D.counties.map(c => [c.county, c.value]), usdK),
+    barChart("1-year value change by county", D.counties.map(c => [c.county, c.chg1]), signed),
+    barChart("Population growth by county", D.counties.map(c => [c.county, c.pop_growth]), signed),
+    barChart("Days on market by county", D.counties.map(c => [c.county, c.dom]), int)));
+  const mini = (title, key, desc, fmt, label) => { const extra = key !== "value";
+    const c = table(["ZIP", label, ...(extra ? ["Value"] : [])], ranked(key, desc, 6).map(z => [zipName(z), fmt(z[key]), ...(extra ? [usdK(z.value)] : [])])); c.prepend($(`<h3>${title}</h3>`)); return c; };
+  m.append(h2("Where ZIPs stand out"), para(`<span class="muted">ZIPs with at least ${A.min_active_listings} active listings.</span>`), grid(
+    mini("Values holding up best","chg1",true,signed,"1 year"), mini("Most room to negotiate","price_cuts",true,pct,"Price cuts"),
+    mini("Fastest selling","dom",false,int,"Days"), mini("Most affordable","value",false,usdK,"Typical")));
+  m.append(h2("Every ZIP"));
+  const counties = [...new Set(D.zips.map(z => z.county))].sort();
+  const ctl = $(`<div class="controls"><label for="q">ZIP or city<input id="q" type="search"></label><label for="co">County<select id="co"><option value="">All counties</option>${counties.map(c => `<option>${esc(c)}</option>`).join("")}</select></label><label for="max">Highest home value<input id="max" type="number" step="25000" min="0"></label></div>`);
+  const cols = [["zip","ZIP",String],["value","Value",usdK],["chg1","1 yr",signed],["chg3","3 yr",signed],["chg5","5 yr",signed],["chg10","10 yr",v => signed(v,0)],["rent","Rent",usd],["yield","Yield",pct],["list_price","List price",usdK],["ppsf","Per sq ft",usd],["active","Listings",int],["active_yy","Listings, 1 yr",signed],["dom","Days",int],["price_cuts","Price cuts",pct]];
+  let sort = "value", desc = true, picked = null;
+  const detail = $(`<div></div>`), wrap = $(`<div class="card scroll"></div>`);
+  const pick = (zip) => {
+    picked = zip; const z = D.zips.find(z => z.zip === zip); S._zip = D.zip_history[zip];
+    const before = charts.length; detail.replaceChildren(lineChart(`${z.zip} ${z.city}: typical home value`, [{key:"_zip",name:"Value"}], usdK, "Quarterly, Zillow"));
+    charts.splice(before).forEach(f => f()); fill();
+  };
+  const fill = () => {
+    const q = ctl.querySelector("#q").value.toLowerCase(), co = ctl.querySelector("#co").value, max = parseFloat(ctl.querySelector("#max").value) || Infinity;
+    const rows = D.zips.filter(z => (z.zip + " " + z.city).toLowerCase().includes(q) && (!co || z.county === co) && z.value <= max)
+      .sort((a,b) => nil(a[sort]) - nil(b[sort]) || (desc ? -1 : 1) * (a[sort] > b[sort] ? 1 : a[sort] < b[sort] ? -1 : 0));
+    const top = wrap.scrollTop;
+    wrap.innerHTML = rows.length ? `<table><thead><tr>${cols.map(([k,l]) => `<th aria-sort="${k === sort ? (desc ? "descending" : "ascending") : "none"}"><button data-k="${k}">${l}${k === sort ? (desc ? " ↓" : " ↑") : ""}</button></th>`).join("")}</tr></thead><tbody>${rows.map(z => `<tr tabindex="0" data-zip="${z.zip}" class="${z.zip === picked ? "on" : ""}">${cols.map(([k,,f]) => `<td>${k === "zip" ? zipName(z) : f(z[k])}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="muted">No ZIPs match. Clear a filter.</p>`;
+    wrap.scrollTop = top;
+  };
+  wrap.addEventListener("click", e => { const k = e.target.closest("button")?.dataset.k; if (k) { desc = k === sort ? !desc : true; sort = k; fill(); return; } const z = e.target.closest("tr[data-zip]")?.dataset.zip; if (z) pick(z); });
+  wrap.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.dataset.zip) pick(e.target.dataset.zip); });
+  ctl.addEventListener("input", fill); fill();
+  m.append(ctl, para(`<span class="muted">Select a column to sort, or a row to chart it.</span>`), wrap, detail, noteBlock("areas"));
+}],
+compare: ["Compare ZIPs", compareSection],
+cashflow: ["Rental cash flow", cashFlowSection],
+rentbuy: ["Rent or buy", rentBuySection],
+outlook: ["Outlook", (m) => {
+  m.append(h2("Signals"), signalList());
+  const risks = [], opps = [];
+  if (rate > 6) risks.push(`Mortgage rates at ${dec(rate,2)}% keep monthly costs high.`);
+  if (change("inventory") > .02) { risks.push("Rising inventory limits near-term price growth."); opps.push("More choice and more room to negotiate for buyers."); }
+  if (housingShare > .3) risks.push(`A typical home costs ${pct(housingShare,0)} of median income each month, above the usual 28% to 30% guide.`);
+  if (change("rent") < 0) risks.push("Asking rents are falling, which weakens investor returns.");
+  if (val("price_cuts") > .15) opps.push(`${pct(val("price_cuts"),0)} of listings have cut their price: ask for concessions.`);
+  if (popGrowth > .008) opps.push(`Population growth of ${pct(popGrowth)} a year supports long-run demand.`);
+  if (change("jobs_thousands") > 0) opps.push("Employment is still growing.");
+  if (change("jobs_thousands") < 0) risks.push("Employment has shrunk over the past year.");
+  const list = (t, a) => $(`<div class="card"><h3>${t}</h3><ul>${a.map(x => `<li>${x}</li>`).join("") || "<li>None flagged by the current rules.</li>"}</ul></div>`);
+  m.append(h2("Risks and openings"), grid(list("Risks", risks), list("Openings", opps)));
+  m.append(h2("Where prices and rates are predicted to go"), grid(valueForecast(), mortgageForecast()));
+  if (D.forecast.growth) m.append(h2("Zillow forecast for metro home values"), table(["Through","Change from " + month(D.forecast.base)], Object.entries(D.forecast.growth).map(([d,v]) => [month(d), (v > 0 ? "+" : "") + dec(v) + "%"])));
+  m.append(para(`<span class="muted">Signals are simple rules applied to the latest data. They describe conditions and are not investment advice.</span>`));
+}],
+sources: ["Sources", (m) => {
+  m.append(h2("Where the numbers come from"), table(["Source","Data through","Published","Link"], D.sources.map(s => [esc(s.name), esc(s.through ?? "unavailable"), esc(s.cadence), `<a href="${esc(s.url)}" target="_blank" rel="noopener">Open</a>`])));
+  if (D.meta.failed.length) m.append(para(`Could not refresh at the last build: ${esc(D.meta.failed.join(", "))}. Last good copies are used where they exist.`));
+  m.append(h2("Not covered"), $(`<div class="card"><ul>${D.notes.gaps.map(g => `<li>${esc(g.text)}</li>`).join("")}</ul></div>`),
+    para(`<span class="muted">Metro means the Nashville-Davidson, Murfreesboro and Franklin statistical area. Data courtesy of Zillow, Realtor.com, FRED, the Census Bureau, the IRS and the CFPB.</span>`));
+}]
+};
+
+/* ── shell ──────────────────────────────────────────────── */
+const main = document.getElementById("main"), nav = document.getElementById("nav");
+const paint = () => charts.forEach(f => f());
+function show() {
+  const id = SECTIONS[location.hash.slice(1)] ? location.hash.slice(1) : "overview";
+  nav.innerHTML = Object.entries(SECTIONS).map(([k,[l]]) => `<a href="#${k}"${k === id ? ' aria-current="page"' : ""}>${l}</a>`).join("");
+  charts.length = 0; main.replaceChildren();
+  SECTIONS[id][1](main);
+  if (charts.length) rangeBar();
+}
+function rangeBar() {
+  if (!main.querySelector(".rangebar")) {
+    const bar = $(`<div class="controls rangebar" style="margin-top:16px" role="group" aria-label="Chart range">${[3,5,10].map(y => `<button class="range" data-y="${y}" aria-pressed="${y === years}">${y} years</button>`).join("")}</div>`);
+    bar.addEventListener("click", e => { if (!e.target.dataset.y) return; years = +e.target.dataset.y; bar.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.y == years)); paint(); });
+    main.prepend(bar);
+  }
+  paint();
+}
+const built = new Date(D.meta.built), age = (Date.now() - built) / 864e5;
+document.getElementById("stamp").textContent = `Greater Nashville metro. Built ${built.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"})}. Home values through ${month(last("value")[0])}.` + (age > 45 ? " This copy is over 45 days old." : "");
+window.addEventListener("hashchange", show);
+window.addEventListener("resize", paint);
+show();
+</script>
+</body>
+</html>

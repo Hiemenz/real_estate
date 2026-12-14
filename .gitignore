@@ -11,6 +11,8 @@ __pycache__/
 data/*.csv
 data/*.gz
 data/*.log
+# Metro report: downloads and the built page (metro.py)
+data/metro/
 
 # Local-only config overrides (e.g. a real ntfy topic / webhook URL) — this
 # repo is public, so secrets/private endpoints never belong in config.toml.

@@ -92,6 +92,53 @@ under a flock (already installed as a daily cron job on this machine —
 rather than `uv`, since cron's non-interactive `PATH` doesn't include
 `~/.local/bin`.
 
+## Metro report (Nashville)
+
+```bash
+uv run python metro.py      # build data/metro/site/index.html
+```
+
+One self-contained page on a single metro: pricing, supply and demand, buyers,
+rents, economy, affordability, ZIP and county comparisons, and outlook signals.
+It reads Zillow Research, FRED, Census, IRS and HMDA directly, and reuses the
+Realtor.com history that `pipeline.py fetch` keeps in `data/`. The metro and the
+affordability assumptions are set in `[metro]` in `config.toml`. Hand-written
+context and the mortgage rate forecasts, which do not update themselves, are in
+`metro_notes.toml`.
+
+On the Pi, `scripts/metro-report.service` (a systemd user unit) serves the page
+at port 8090 and `scripts/metro_update.sh` rebuilds it daily from cron:
+
+```bash
+cp scripts/metro-report.service ~/.config/systemd/user/
+systemctl --user enable --now metro-report
+# crontab -e
+30 6 * * * /home/pi/.local/bin/run-alerting metro-report /home/pi/git/real_estate/scripts/metro_update.sh
+```
+
+The Look up tab takes any US ZIP code or county; its data is written to
+`data/metro/site/lookup/` and loaded on demand.
+
+The page also has a ZIP comparison with a dot map, a rental cash-flow calculator
+and a rent-or-buy calculator.
+
+### Slack alerts
+
+`metro_alerts.py` runs after each daily build and posts once when a figure
+crosses a level in `[[metro_alerts.rules]]`. Put `slack_channel`,
+`slack_token_file` and your own ZIP rules in the gitignored `config.local.toml`
+(a `rules` list there replaces the one in `config.toml`):
+
+```toml
+[[metro_alerts.rules]]
+zip = "37206"
+metric = "value"
+below = 550000
+```
+
+`python metro_alerts.py --dry-run` shows what is true now; `--test` sends a test
+message.
+
 ## Output files (in `data/`)
 
 ```

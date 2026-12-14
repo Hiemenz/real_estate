@@ -1,0 +1,106 @@
+# Context that has no automated feed. Edit by hand and bump as_of.
+as_of = "2026-12-10"
+
+[[notes]]
+section = "economy"
+title = "Oracle's East Bank campus"
+text = "Oracle broke ground on its River North campus on Nov 10, 2026. Its incentives are tied to plans for 8,500 jobs. Public filings show far fewer hires than first projected, and the company has had layoffs."
+source = "Fox 17, Nov 10 2026"
+url = "https://fox17.com/news/local/big-promises-and-big-investments-surround-oracle-groundbreaking-ceremony-in-nashville"
+
+[[notes]]
+section = "economy"
+title = "Starbucks adds a Nashville corporate office"
+text = "Starbucks is putting new and relocated corporate roles in a Nashville office. Its headquarters stays in Seattle."
+source = "Spokesman-Review, Aug 20 2026"
+url = "https://www.spokesman.com/stories/2026/aug/20/starbucks-lays-off-224-including-workers-refusing-/"
+
+[[notes]]
+section = "economy"
+title = "Infrastructure"
+text = "The new enclosed Nissan Stadium is under construction on the East Bank and is expected in 2027. WeGo is expanding transit under its WeGo Forward plan."
+source = "Wikipedia and WeGo board book (search excerpts, not re-checked)"
+url = "https://en.wikipedia.org/wiki/New_Nissan_Stadium"
+
+[[notes]]
+section = "buyers"
+title = "Cash buyers"
+text = "Cash was 28.6% of metro sales in January to April 2026, down 1.9 points from a year earlier."
+source = "Realtor.com release, Aug 18 2026"
+url = "https://finviz.com/news/383063/cash-buyers-pull-back-faster-than-housing-market-as-cash-sales-fade-realtorcom-report-finds"
+
+[[notes]]
+section = "buyers"
+title = "Foreclosures"
+text = "Tennessee had 3,001 properties with foreclosure filings in the first half of 2026, up 23.9% from a year earlier. No metro figure was found."
+source = "ATTOM, Jul 16 2026"
+url = "https://www.prnewswire.com/news-releases/foreclosure-activity-posts-annual-increase-in-first-half-of-2026-302827085.html"
+
+[[notes]]
+section = "rentals"
+title = "Apartment glut"
+text = "Matthews puts Q3 2026 multifamily vacancy at 5.3%, with completions down 42% from a year earlier. Apartment List measured 8.5% in July. The two use different methods, but both show new supply slowing."
+source = "Matthews, Oct 27 2026"
+url = "https://www.matthews.com/insights/nashville-multifamily-market-report-q3-2026"
+
+[[notes]]
+section = "rentals"
+title = "Short-term rentals"
+text = "New non-owner-occupied permits are not issued in AR2a, R, RS or RM residential zones, and permits do not transfer on sale. Confirm with Metro Codes before buying for short-term rental."
+source = "Realtor's summary of Metro Code 6.28.030, Sep 14 2026"
+url = "https://erinkrueger.com/blog/nashville-short-term-rental-rules-and-investment-guide-2026/"
+
+[[notes]]
+section = "affordability"
+title = "Property tax rates"
+text = "Davidson County: $2.782 per $100 of assessed value (general services district) and $2.814 (urban services district). Homes are assessed at 25% of appraised value. Surrounding counties and cities set their own rates."
+source = "Secondary source; not confirmed on nashville.gov"
+url = "https://www.padctn.org/services/tax-rates-and-calculator/"
+
+[[notes]]
+section = "areas"
+title = "Crime"
+text = "Metro Nashville police reported declines in every precinct in the first half of 2026. Homicides fell 44% and property offences about 20%. The reports are not official crime totals."
+source = "Fox 17, Aug 3 2026"
+url = "https://fox17.com/news/local/metro-nashville-police-report-shows-citywide-crime-declined-across-all-police-precincts-during-first-half-of-2026"
+
+[[notes]]
+section = "areas"
+title = "Flood risk"
+text = "The Cumberland River at Nashville has passed flood stage six times since the upstream dams were built, including 2010 and 2021. Check each address on FEMA's flood map."
+source = "FEMA Flood Map Service Center"
+url = "https://msc.fema.gov/portal/home"
+
+[[notes]]
+section = "areas"
+title = "Schools"
+text = "School quality varies sharply by district and attendance zone. Look up each school on the state report card; this report does not rank them."
+source = "Tennessee Department of Education report card"
+url = "https://tdepublicschools.ondemand.sas.com/"
+
+[[gaps]]
+text = "Share of homes with multiple offers: no free feed. The share sold above list is the nearest measure."
+[[gaps]]
+text = "First-time buyers, institutional investors and sellers' reasons for moving: no free local feed."
+[[gaps]]
+text = "HOA fees, walkability, school ratings, zoning changes and flood zones: these are set property by property."
+
+# ─── Mortgage rate forecasts (30-year fixed, %) ────────────────────────────
+# Published by forecasters, copied by hand. Quarterly values are dated at the
+# middle of the quarter, annual averages at the middle of the year. The Fed's
+# own projections come from FRED and update without edits here.
+[[rate_forecasts]]
+name = "Mortgage Bankers Association"
+short = "MBA"
+published = "2026-10-11"
+source = "The Mortgage Reports (MBA's own site was not reachable)"
+url = "https://themortgagereports.com/136044/mortgage-rate-forecast-2027"
+periods = [["Q4 2026", "2026-11-15", 7.3], ["Q1 2027", "2027-02-15", 7.2], ["Q2 2027", "2027-05-15", 7.2], ["Q3 2027", "2027-08-15", 7.2], ["Q4 2027", "2027-11-15", 7.1]]
+
+[[rate_forecasts]]
+name = "Fannie Mae"
+short = "Fannie Mae"
+published = "2026-11-12"
+source = "The Mortgage Reports (Fannie Mae's own site was not reachable)"
+url = "https://themortgagereports.com/136044/mortgage-rate-forecast-2027"
+periods = [["2027 average", "2027-07-01", 7.2], ["2028 average", "2028-07-01", 7.2]]
