@@ -67,6 +67,8 @@ GAZETTEER = ("https://www2.census.gov/geo/docs/maps-data/data/gazetteer/"
 HMDA = "https://ffiec.cfpb.gov/v2/data-browser-api/view/csv"
 
 failed: list[str] = []
+FRAMES: dict[str, pd.DataFrame] = {}     # Zillow metro tables, kept for the peer cities
+PEER_KEYS = ("value", "rent", "inventory", "sales", "price_cuts", "heat", "sale_to_list", "days_pending")
 
 
 # ─── Downloading ────────────────────────────────────────────────────────────
@@ -136,6 +138,7 @@ def zillow_series() -> tuple[dict, dict]:
         def load():
             path = cached(f"zillow_{key}", ZILLOW + rel + ".csv")
             df = pd.read_csv(path)
+            FRAMES[key] = df
             row = df[df["RegionName"] == CFG["zillow_name"]].iloc[0]
             return row, date_columns(df)
         got = optional(f"zillow_{key}", load, None)
@@ -150,6 +153,34 @@ def zillow_series() -> tuple[dict, dict]:
                 s = s.resample("ME").last()
             series[key] = points(s)
     return series, forecast
+
+
+def peer_cities() -> list:
+    """The same Zillow measures for each comparison metro, plus population (Census)."""
+    popest = pd.read_csv(cached("popest", POPEST), encoding="latin-1", dtype={"CBSA": str})
+    popest = popest[popest["LSAD"] == "Metropolitan Statistical Area"].set_index("CBSA")
+    last = max(int(c[-4:]) for c in popest.columns if c.startswith("POPESTIMATE"))
+    out = []
+    for peer in CFG["peers"]:
+        found = {}
+        for key in PEER_KEYS:
+            df = FRAMES.get(key)
+            rows = None if df is None else df[df["RegionName"] == peer["zillow"]]
+            if rows is not None and len(rows):
+                s = wide_to_series(rows.iloc[0], date_columns(df))
+                found[key] = s.resample("ME").last() if key.endswith("sale_to_list") else s
+        series = {k: points(v) for k, v in found.items() if k in ("value", "rent", "price_cuts", "heat", "sale_to_list", "days_pending")}
+        if "inventory" in found and "sales" in found:
+            series["months_supply"] = points((found["inventory"] / found["sales"]).dropna(), 2)
+        if "value" in found and "rent" in found:
+            series["gross_yield"] = points((found["rent"] * 12 / found["value"]).dropna())
+        row = popest.loc[peer["cbsa"]]
+        pop = int(row[f"POPESTIMATE{last}"])
+        out.append({"id": peer["name"].lower(), "name": peer["name"], "series": series, "population": {
+            "year": last, "population": pop, "growth": round(float(pop / row[f"POPESTIMATE{last-1}"] - 1), 4),
+            "domestic_per_1000": round(float(row[f"DOMESTICMIG{last}"]) / pop * 1000, 2),
+            "international_per_1000": round(float(row[f"INTERNATIONALMIG{last}"]) / pop * 1000, 2)}})
+    return out
 
 
 def fred_series(counties: list[str]) -> tuple[dict, dict]:
@@ -527,6 +558,7 @@ def build() -> dict:
     mig = optional("irs_migration", lambda: migration(counties), {})
     hmda = optional("hmda", buyers, [])
     local = optional("metro_nashville_open_data", lambda: davidson.build(RAW), {})
+    peers = optional("peer_cities", peer_cities, [])
 
     return {
         "meta": {"title": CFG["title"], "built": datetime.now(timezone.utc).isoformat(),
@@ -535,6 +567,7 @@ def build() -> dict:
         "fed": optional("fred_fed_projections", fed_projections, {}),
         "zips": zips, "zip_history": zip_history,
         "davidson": local,
+        "peers": peers,
         "counties": county_table(counties, pop, incomes),
         "population": pop.get("years", []), "migration": mig, "buyers": hmda,
         "notes": tomllib.loads((ROOT / "metro_notes.toml").read_text()),

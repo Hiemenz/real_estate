@@ -9,12 +9,12 @@
 <style>
 /* layout: masthead, tab row, one column of sections; charts in a two-up grid */
 :root{--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink-2:#666;--rule:#e2e2e2;
-  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--good:#006c10;--bad:#b3261e;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#8e5fd1;--good:#006c10;--bad:#b3261e;
   --display:"Source Serif 4",Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--rule:#333;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#a77be0;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}}
 :root[data-theme="dark"]{--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink-2:#9c9c9c;--rule:#333;
-  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#a77be0;--good:#4cc75e;--bad:#f07a74;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--body)}
 .wrap{max-width:1120px;margin:0 auto;padding:24px 16px 64px}
@@ -118,7 +118,7 @@ function lineChart(title, defs, fmt, note) {
   const fillTable = () => {
     const from = new Date(rangeStart(defs)).toISOString().slice(0,7);
     const dates = [...new Set(defs.flatMap(d => S[d.key].map(p => p[0].slice(0,7))))].filter(m => m >= from).sort().reverse();
-    const maps = defs.map(d => new Map(S[d.key].map(p => [p[0].slice(0,7), p[1]])));
+    const maps = defs.map(d => { const k = scale(d, new Date(rangeStart(defs)).getTime()); return new Map(S[d.key].map(p => [p[0].slice(0,7), p[1] * k])); });
     table.lastChild.innerHTML = `<table><thead><tr><th>Month</th>${defs.map(d => `<th>${esc(d.name)}</th>`).join("")}</tr></thead><tbody>${dates.map(m => `<tr><td>${month(m)}</td>${maps.map(x => `<td>${x.has(m) ? fmt(x.get(m)) : "–"}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
   };
   table.addEventListener("toggle", fillTable);
@@ -127,6 +127,8 @@ function lineChart(title, defs, fmt, note) {
   return card;
 }
 /* First instant shown: `years` back from the newest point in the chart. */
+/* A line marked `rebase` is scaled to 100 at the first point inside the range. */
+const scale = (d, from) => { if (!d.rebase) return 1; const first = S[d.key].find(p => Date.parse(p[0]) >= from); return first && first[1] ? 100 / first[1] : 1; };
 const rangeStart = (defs) => Math.max(...defs.filter(d => !d.forecast).map(d => Date.parse(S[d.key].at(-1)[0]))) - years * 365.25 * 864e5;
 function draw(box, defs, fmt) {
   const W = box.clientWidth, H = 220, L = 52, R = 8, T = 8, B = 22;
@@ -134,7 +136,7 @@ function draw(box, defs, fmt) {
   const end = Math.max(...defs.map(d => Date.parse(S[d.key].at(-1)[0])));
   const color = (i) => `var(--s${i+1})`;
   const from = rangeStart(defs);
-  const lines = defs.map(d => S[d.key].map(p => [Date.parse(p[0]), p[1], p[0]]).filter(p => p[0] >= from));
+  const lines = defs.map(d => { const k = scale(d, from); return S[d.key].map(p => [Date.parse(p[0]), p[1] * k, p[0]]).filter(p => p[0] >= from); });
   const all = lines.flat(); if (!all.length) return;
   let lo = Math.min(...all.map(p => p[1])), hi = Math.max(...all.map(p => p[1]));
   const pad = (hi - lo) * .08 || Math.abs(hi) * .1 || 1; hi += pad; lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad;
@@ -539,6 +541,52 @@ function davidsonCard(zip) {
   return f;
 }
 
+/* ── peer cities ────────────────────────────────────────── */
+const PEERS = D.peers || [];
+PEERS.forEach(p => Object.entries(p.series).forEach(([k, v]) => { S[`p_${p.id}_${k}`] = v; }));
+const peerDefs = (key, rebase) => [{key, name: "Nashville", rebase}, ...PEERS.map(p => ({key: `p_${p.id}_${key}`, name: p.name, rebase}))];
+
+function peersSection(m) {
+  if (!PEERS.length) return m.append(h2("Peer cities"), para("Peer city data was unavailable at the last build."));
+  const popNowRow = popNow ? {growth: popGrowth, domestic_per_1000: popNow.domestic / popNow.population * 1000} : {};
+  const v = (pre, k) => S[pre + k]?.at(-1)?.[1] ?? null;
+  const chg = (pre, k, y) => { const s = S[pre + k]; if (!s?.length) return null; const [d, now] = s.at(-1); const was = s.filter(p => p[0].slice(0,7) === (+d.slice(0,4) - y) + d.slice(4,7)).at(-1); return was ? now / was[1] - 1 : null; };
+  const cols = ["Nashville", ...PEERS.map(p => p.name)];
+  const metrics = [
+    ["Typical home value", (p) => usd(v(p, "value"))],
+    ["Value, 1 year", (p) => signed(chg(p, "value", 1))],
+    ["Value, 5 years", (p) => signed(chg(p, "value", 5))],
+    ["Typical rent", (p) => usd(v(p, "rent"))],
+    ["Rent, 1 year", (p) => signed(chg(p, "rent", 1))],
+    ["Gross yield", (p) => pct(v(p, "gross_yield"))],
+    ["Months of inventory", (p) => dec(v(p, "months_supply"))],
+    ["Share of listings with a price cut", (p) => pct(v(p, "price_cuts"), 0)],
+    ["Sale-to-list ratio", (p) => pct(v(p, "sale_to_list"))],
+    ["Days to pending", (p) => int(v(p, "days_pending"))],
+    ["Market heat index (under 45 favors buyers)", (p) => int(v(p, "heat"))]];
+  const peopleRows = [
+    ["Population growth", (p, pop) => signed(pop.growth)],
+    ["Net moves from elsewhere in the US, per 1,000 residents", (p, pop) => dec(pop.domestic_per_1000)]];
+  m.append(h2("Peer cities"), para(`Nashville against four fast-growing Sun Belt metros, all from the same Zillow and Census files so the definitions match.`));
+  /* "2 of 5": where Nashville stands among the five, highest first. */
+  const rank = (key, y) => { const all = ["", ...PEERS.map(p => `p_${p.id}_`)].map((pre, i) => [cols[i], y ? chg(pre, key, y) : v(pre, key)]).filter(x => !nil(x[1])).sort((a, b) => b[1] - a[1]); const i = all.findIndex(x => x[0] === "Nashville"); return i < 0 ? "–" : `${i + 1} of ${all.length}`; };
+  m.append(stats(
+    stat("Value change, 1 year", rank("value", 1), "Highest first"),
+    stat("Value change, 5 years", rank("value", 5), "Highest first"),
+    stat("Months of inventory", rank("months_supply", 0), "Most supply first"),
+    stat("Gross yield", rank("gross_yield", 0), "Highest first")));
+  m.append(h2("Side by side"), table(["", ...cols], [
+    ...metrics.map(([l, f]) => [l, ...["", ...PEERS.map(p => `p_${p.id}_`)].map(f)]),
+    ...peopleRows.map(([l, f]) => [l, ...[popNowRow, ...PEERS.map(p => p.population)].map(pop => f("", pop))])]));
+  m.append(h2("Trends"), para(`<span class="muted">Lines marked "set to 100" start at 100 at the beginning of the range you pick, so growth is comparable.</span>`), grid(
+    lineChart("Home value, set to 100", peerDefs("value", true), v => dec(v, 0), "Typical value, Zillow"),
+    lineChart("Rent, set to 100", peerDefs("rent", true), v => dec(v, 0), "Typical asking rent, Zillow"),
+    lineChart("Months of inventory", peerDefs("months_supply"), v => dec(v)),
+    lineChart("Listings with a price cut", peerDefs("price_cuts"), v => pct(v, 0)),
+    lineChart("Gross rent yield", peerDefs("gross_yield"), v => pct(v)),
+    lineChart("Market heat index", peerDefs("heat"), int, "Under 45 favors buyers, over 54 favors sellers")));
+}
+
 /* ── sections ───────────────────────────────────────────── */
 const SECTIONS = {
 overview: ["Overview", (m) => {
@@ -745,6 +793,7 @@ areas: ["Neighborhoods", (m) => {
   ctl.addEventListener("input", fill); fill();
   m.append(ctl, para(`<span class="muted">Select a column to sort, or a row to chart it.</span>`), wrap, detail, noteBlock("areas"));
 }],
+peers: ["Peer cities", peersSection],
 davidson: ["Davidson County", davidsonSection],
 compare: ["Compare ZIPs", compareSection],
 cashflow: ["Rental cash flow", cashFlowSection],

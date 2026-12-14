@@ -120,6 +120,9 @@ The Davidson County tab counts permits, crime reports and short-term rental perm
 Metro Nashville's open data (`davidson.py`), aggregated on Metro's servers so no personal
 records are downloaded.
 
+The Peer cities tab compares Nashville with the metros listed under `peers` in
+`config.toml` (Austin, Charlotte, Raleigh, Atlanta) using the same Zillow and Census files.
+
 The Look up tab takes any US ZIP code or county; its data is written to
 `data/metro/site/lookup/` and loaded on demand.
 

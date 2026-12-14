@@ -68,3 +68,20 @@ def test_fhfa_change_comes_from_the_index_not_the_files_own_column(tmp_path, mon
     out = metro.fhfa_series()
     assert out["fhfa"][-1] == ["2026-09-30", 110.0]
     assert out["fhfa_yoy"] == [["2026-09-30", 10.0]]
+
+
+def test_peer_cities_derive_supply_and_yield(monkeypatch):
+    dates = pd.date_range("2026-01-31", periods=3, freq="ME")
+    def frame(values):
+        return pd.DataFrame({"RegionName": ["Austin, TX"], **{d.strftime("%Y-%m-%d"): [v] for d, v in zip(dates, values)}})
+    monkeypatch.setattr(metro, "FRAMES", {"value": frame([400000, 400000, 400000]), "rent": frame([2000, 2000, 2000]),
+                                           "inventory": frame([1000, 1000, 1000]), "sales": frame([250, 250, 200])})
+    monkeypatch.setattr(metro, "cached", lambda *a: None)
+    pop = pd.DataFrame({"CBSA": ["12420"], "LSAD": ["Metropolitan Statistical Area"],
+                        "POPESTIMATE2024": [1000], "POPESTIMATE2025": [1020], "DOMESTICMIG2025": [10], "INTERNATIONALMIG2025": [5]})
+    monkeypatch.setattr(metro.pd, "read_csv", lambda *a, **k: pop)
+    monkeypatch.setitem(metro.CFG, "peers", [{"name": "Austin", "zillow": "Austin, TX", "cbsa": "12420"}])
+    out = metro.peer_cities()[0]
+    assert out["series"]["months_supply"][-1] == ["2026-03-31", 5.0]
+    assert out["series"]["gross_yield"][-1] == ["2026-03-31", 0.06]
+    assert out["population"]["growth"] == 0.02 and out["population"]["domestic_per_1000"] == 9.8

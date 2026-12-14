@@ -231,6 +231,13 @@ operating_expense_ratio = 0.40
 min_active_listings = 25
 # Added to the current 30-year rate for a rental loan in the cash-flow calculator.
 investor_rate_premium = 0.75
+# Metros compared on the Peer cities tab: Zillow's region name and the Census CBSA code.
+peers = [
+    { name = "Austin", zillow = "Austin, TX", cbsa = "12420" },
+    { name = "Charlotte", zillow = "Charlotte, NC", cbsa = "16740" },
+    { name = "Raleigh", zillow = "Raleigh, NC", cbsa = "39580" },
+    { name = "Atlanta", zillow = "Atlanta, GA", cbsa = "12060" },
+]
 
 # ─── Slack alerts (metro_alerts.py) ───────────────────────────────────────
 # Each rule takes `above` or `below`. Add `zip` to watch one ZIP. Metro metrics:
