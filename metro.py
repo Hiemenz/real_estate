@@ -19,6 +19,7 @@ import pandas as pd
 import requests
 
 import fetching
+import davidson
 import fred
 import lookup
 from pipeline import ALERTS_CFG, CONFIG, FRED_CFG
@@ -439,7 +440,7 @@ def derive(series: dict, cfg: dict) -> None:
         series["sales_per_listing"] = points((sales / new).dropna(), 3)
 
 
-def source_table(series: dict, zips: list, pop: dict, mig: dict, hmda: list) -> list:
+def source_table(series: dict, zips: list, pop: dict, mig: dict, hmda: list, local: dict) -> list:
     def through(*names):
         dates = [series[n][-1][0] for n in names if series.get(n)]
         return min(dates) if dates else None
@@ -455,6 +456,8 @@ def source_table(series: dict, zips: list, pop: dict, mig: dict, hmda: list) -> 
          "cadence": "yearly", "url": "https://www.census.gov/programs-surveys/popest.html"},
         {"name": "IRS migration", "through": mig.get("period"), "cadence": "yearly",
          "url": "https://www.irs.gov/statistics/soi-tax-stats-migration-data"},
+        {"name": "Metro Nashville open data (permits, police reports, short-term rentals)",
+         "through": local["months"][-1]["month"] if local.get("months") else None, "cadence": "daily", "url": "https://data.nashville.gov/"},
         {"name": "CFPB HMDA (home loans)", "through": str(hmda[-1]["year"]) if hmda else None,
          "cadence": "yearly", "url": "https://ffiec.cfpb.gov/data-browser/"},
     ]
@@ -478,6 +481,7 @@ def build() -> dict:
     zips, zip_history = zip_table()
     mig = optional("irs_migration", lambda: migration(counties), {})
     hmda = optional("hmda", buyers, [])
+    local = optional("metro_nashville_open_data", lambda: davidson.build(RAW), {})
 
     return {
         "meta": {"title": CFG["title"], "built": datetime.now(timezone.utc).isoformat(),
@@ -485,10 +489,11 @@ def build() -> dict:
         "series": series, "forecast": forecast,
         "fed": optional("fred_fed_projections", fed_projections, {}),
         "zips": zips, "zip_history": zip_history,
+        "davidson": local,
         "counties": county_table(counties, pop, incomes),
         "population": pop.get("years", []), "migration": mig, "buyers": hmda,
         "notes": tomllib.loads((ROOT / "metro_notes.toml").read_text()),
-        "sources": source_table(series, zips, pop, mig, hmda),
+        "sources": source_table(series, zips, pop, mig, hmda, local),
     }
 
 

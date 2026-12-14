@@ -116,6 +116,10 @@ systemctl --user enable --now metro-report
 30 6 * * * /home/pi/.local/bin/run-alerting metro-report /home/pi/git/real_estate/scripts/metro_update.sh
 ```
 
+The Davidson County tab counts permits, crime reports and short-term rental permits from
+Metro Nashville's open data (`davidson.py`), aggregated on Metro's servers so no personal
+records are downloaded.
+
 The Look up tab takes any US ZIP code or county; its data is written to
 `data/metro/site/lookup/` and loaded on demand.
 

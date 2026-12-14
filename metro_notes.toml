@@ -83,7 +83,7 @@ text = "Share of homes with multiple offers: no free feed. The share sold above 
 [[gaps]]
 text = "First-time buyers, institutional investors and sellers' reasons for moving: no free local feed."
 [[gaps]]
-text = "HOA fees, walkability, school ratings, zoning changes and flood zones: these are set property by property."
+text = "HOA fees, walkability, school ratings, zoning changes and flood zones: these are set property by property. Crime by ZIP is not shown because most police records carry no ZIP."
 
 # ─── Mortgage rate forecasts (30-year fixed, %) ────────────────────────────
 # Published by forecasters, copied by hand. Quarterly values are dated at the

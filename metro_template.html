@@ -368,6 +368,8 @@ function compareSection(m) {
     const zs = compared.map(z => list.find(x => x.zip === z)).filter(Boolean);
     const rows = [["Typical value","value",usd],["1 year","chg1",signed],["3 years","chg3",signed],["5 years","chg5",signed],["10 years","chg10",v => signed(v,0)],["Typical rent","rent",usd],["Rent, 1 year","rent_1y",signed],["Gross yield","yield",pct],["Median list price","list_price",usd],["List price per sq ft","ppsf",usd],["Active listings","active",int],["Listings, 1 year","active_yy",signed],["Days on market","dom",int],["Share with price cuts","price_cuts",pct]]
       .map(([l,k,f]) => [l, ...zs.map(z => f(z[k]))]);
+    rows.push(["New homes permitted, 12 months", ...zs.map(z => dvZip(z.zip) ? int(dvZip(z.zip).homes) : "–")]);
+    rows.push(["Short-term rental permits", ...zs.map(z => dvZip(z.zip) ? int(dvZip(z.zip).str) : "–")]);
     rows.push(["Monthly cost to buy", ...zs.map(z => usd(monthly(z.value, rate)))]);
     rows.push(["Rental cash flow a month", ...zs.map(z => { if (!z.rent) return "–"; const f = cashFlow({...rentalDefaults(), price: z.value, rent: z.rent}).flow; return (f < 0 ? "−" : "+") + usd(Math.abs(f)); })]);
     numbers.replaceChildren(zs.length ? table(["", ...zs.map(z => `${z.zip} ${z.city}`)], rows) : $(`<div class="card"><p class="muted">Pick a ZIP above or on the map.</p></div>`));
@@ -384,7 +386,7 @@ function compareSection(m) {
     else mapMetric = e.target.value;
     update();
   });
-  m.append(h2("Compare ZIPs"), ctl, numbers, history, map, para(`<span class="muted">Monthly cost uses today's rate with ${pct(A.down_payment,0)} down. Cash flow uses the defaults on the Rental cash flow tab.</span>`));
+  m.append(h2("Compare ZIPs"), ctl, numbers, history, map, para(`<span class="muted">Monthly cost uses today's rate with ${pct(A.down_payment,0)} down. Cash flow uses the defaults on the Rental cash flow tab. Permit and rental counts exist only for Davidson County ZIPs.</span>`));
   update();
 }
 
@@ -447,6 +449,7 @@ async function search(out, text) {
     const county = counties.rows[rec.fips];
     const sub = `${esc(rec.city || "")}, ${esc(rec.state || "")}${county ? ` · <a href="#lookup" data-find="${esc(countyLabel(county))}">${esc(county.name)}</a>` : ""}`;
     breakdown(frag, `ZIP ${text}`, sub, rec, [...(county ? [[county.name, county, counties.dates]] : []), metro], {own: file.dates});
+    const local = davidsonCard(text); if (local) frag.append(local);
   } else {
     const hits = findCounties(counties.rows, text);
     if (!hits.length) return out.replaceChildren(para(`No county matches “${esc(text)}”. Try a name with its state, such as Davidson, TN.`));
@@ -491,6 +494,49 @@ function lookupSection(m) {
   m.append(h2("Look up a ZIP or county"), para("Any US ZIP code or county. Figures come from Zillow, Realtor.com and the Census Bureau; a dash means a source has no figure there."), form, out);
   load("counties").then(c => form.querySelector("datalist").innerHTML = Object.values(c.rows).filter(c => c.name && c.state).map(c => `<option value="${esc(countyLabel(c))}">`).join("")).catch(() => {});
   if (query) run(query);
+}
+
+/* ── Davidson County: Metro Nashville open data ─────────── */
+const DV = D.davidson || {};
+if (DV.months) { S.dv_homes = DV.months.map(m => [m.month + "-15", m.homes]); S.dv_violent = DV.months.map(m => [m.month + "-15", m.violent]); S.dv_property = DV.months.map(m => [m.month + "-15", m.property]); }
+const dvChange = (a, b) => b ? a / b - 1 : null;
+const dvZip = (zip) => DV.zips?.[zip];
+
+function davidsonSection(m) {
+  if (!DV.zips) return m.append(h2("Davidson County"), para("Metro Nashville's open data was unavailable at the last build."));
+  const t = DV.totals, last12 = month(DV.months.at(-1).month + "-15");
+  const crime = (g, k) => DV.crime.filter(c => c.group === g).reduce((a, c) => a + c[k], 0);
+  m.append(h2("Davidson County"), para(`Counts from Metro Nashville's open data for the 12 months to ${esc(last12)}, against the 12 months before. Davidson County only, which is part of the ${esc(A.title.replace(" real estate market", ""))} metro.`), stats(
+    stat("New homes permitted", int(t.homes), `${signed(dvChange(t.homes, t.homes_prev))} from the year before`),
+    stat("Single-family", int(t.single), `${int(t.multi)} multifamily, ${int(t.accessory)} backyard units`),
+    stat("Violent crime reports", int(crime("violent", "now")), `${signed(dvChange(crime("violent", "now"), crime("violent", "prev")))} from the year before`),
+    stat("Property crime reports", int(crime("property", "now")), `${signed(dvChange(crime("property", "now"), crime("property", "prev")))} from the year before`),
+    stat("Short-term rental permits", int(t.str), `${pct(t.str_non_owner / t.str, 0)} are for homes the owner does not live in`)));
+  m.append(h2("Trends"), grid(
+    lineChart("New homes permitted per month", [{key:"dv_homes",name:"Homes"}], int, "Single-family, multifamily and backyard units. The newest month can read low until records are filed"),
+    lineChart("Violent crime reports per month", [{key:"dv_violent",name:"Reports"}], int, "Murder, robbery and aggravated assault"),
+    lineChart("Property crime reports per month", [{key:"dv_property",name:"Reports"}], int, "Burglary, theft, vehicle theft and arson")));
+  const city = (z) => D.zips.find(x => x.zip === z)?.city || "";
+  const rows = Object.entries(DV.zips).sort((a, b) => b[1].homes - a[1].homes);
+  m.append(h2("By ZIP code"), table(["ZIP","New homes","Year before","Single-family","Multifamily","Backyard units","Demolitions","Short-term rental permits","Not owner-occupied"],
+    rows.map(([z, r]) => [`${z} ${esc(city(z))}`, int(r.homes), int(r.homes_prev), int(r.single), int(r.multi), int(r.accessory), int(r.demolitions), int(r.str), r.str ? pct(r.str_non_owner / r.str, 0) : "–"])));
+  m.append(grid(
+    barChart("New homes permitted, top ZIPs", rows.slice(0, 10).map(([z, r]) => [`${z} ${city(z)}`, r.homes]), int),
+    barChart("Demolitions, top ZIPs", Object.entries(DV.zips).sort((a, b) => b[1].demolitions - a[1].demolitions).slice(0, 10).map(([z, r]) => [`${z} ${city(z)}`, r.demolitions]), int, "Often a teardown before a new home"),
+    barChart("Short-term rental permits, top ZIPs", Object.entries(DV.zips).sort((a, b) => b[1].str - a[1].str).slice(0, 10).map(([z, r]) => [`${z} ${city(z)}`, r.str]), int, "In force today")));
+  m.append(h2("Crime by type"), table(["Offense","Last 12 months","Year before","Change"], DV.crime.map(c => [c.type, int(c.now), int(c.prev), signed(dvChange(c.now, c.prev))])),
+    para(`<span class="muted">These are police report records by date of incident, not official crime statistics, and a late-filed report can raise a recent month. Sexual offenses are left out because the department codes them inconsistently. Crime is shown for the county only: most records have no ZIP code (about 55% of violent and 85% of property records), so ZIP counts would understate it unevenly. Permits are permits issued, not homes finished.</span>`));
+}
+
+/* Davidson County figures for one ZIP, when it has any. */
+function davidsonCard(zip) {
+  const r = dvZip(zip); if (!r) return null;
+  const f = $(`<div class="stack"></div>`);
+  f.append(h2("Davidson County detail"), stats(
+    stat("New homes permitted", int(r.homes), `${int(r.homes_prev)} the year before`),
+    stat("Demolitions", int(r.demolitions), "Last 12 months"),
+    stat("Short-term rental permits", int(r.str), r.str ? `${pct(r.str_non_owner / r.str, 0)} not owner-occupied` : "In force today")));
+  return f;
 }
 
 /* ── sections ───────────────────────────────────────────── */
@@ -694,6 +740,7 @@ areas: ["Neighborhoods", (m) => {
   ctl.addEventListener("input", fill); fill();
   m.append(ctl, para(`<span class="muted">Select a column to sort, or a row to chart it.</span>`), wrap, detail, noteBlock("areas"));
 }],
+davidson: ["Davidson County", davidsonSection],
 compare: ["Compare ZIPs", compareSection],
 cashflow: ["Rental cash flow", cashFlowSection],
 rentbuy: ["Rent or buy", rentBuySection],
