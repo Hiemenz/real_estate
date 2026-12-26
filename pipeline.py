@@ -38,6 +38,7 @@ Configuration (weights, cluster count, source URLs, FRED series, alerts, ...)
 lives in config.toml.
 """
 import argparse
+import functools
 import json
 import logging
 import sys
@@ -171,6 +172,13 @@ def _load_zip_history() -> pd.DataFrame:
     if not path.exists():
         log.error(f"{path} not found — run 'fetch' first.")
         sys.exit(1)
+    return _read_zip_history(path, path.stat().st_mtime_ns)
+
+
+@functools.lru_cache(maxsize=1)
+def _read_zip_history(path: Path, modified: int) -> pd.DataFrame:
+    """One `all` run needs this file for mine, forecast and backtest; parse it
+    once. `modified` makes a newly downloaded file a different cache entry."""
     log.info(f"Loading {path} …")
     df = pd.read_csv(path, dtype={"postal_code": str}, low_memory=False)
     df["_zip"] = df["postal_code"].str.zfill(5)
