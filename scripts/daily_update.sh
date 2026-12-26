@@ -20,6 +20,11 @@ if ! flock -n 200; then
     exit 0
 fi
 
+# Keep the log from growing without limit: one previous file, 5 MB each.
+if [[ -f "$LOGFILE" && $(stat -c %s "$LOGFILE") -gt 5242880 ]]; then
+    mv "$LOGFILE" "$LOGFILE.1"
+fi
+
 {
     echo "===== $(date -Iseconds) starting daily pipeline run ====="
     # No --force: `fetch` is change-detected (ETag/Last-Modified), so a daily
