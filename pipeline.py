@@ -266,8 +266,11 @@ def compute_heat_scores(agg: pd.DataFrame, heat_weights: dict[str, float]) -> pd
 
 
 def score_zips(agg: pd.DataFrame) -> pd.Series:
-    """Heat scores for ZIPs with enough listings to mean something; others get NaN."""
+    """Heat scores for ZIPs with enough listings to mean something; others get NaN.
+    A ZIP that stopped reporting before the newest month is not ranked either."""
     enough = agg["active_listing_count"] >= CONFIG["heat"]["min_active_listings"]
+    if "last_period" in agg.columns:
+        enough &= agg["last_period"] == agg["last_period"].max()
     return compute_heat_scores(agg[enough], HEAT_WEIGHTS).reindex(agg.index)
 
 
@@ -373,6 +376,7 @@ def cmd_mine(lookback_months: int = 3) -> None:
             price_reduced_share=("price_reduced_share", "mean"),
             price_increased_share=("price_increased_share", "mean"),
             data_months=("_period", "nunique"),
+            last_period=("_period", "max"),
         )
         .reset_index()
     )
