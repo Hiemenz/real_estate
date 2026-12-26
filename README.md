@@ -50,6 +50,8 @@ parameters are all tunable in `config.toml` without touching the code.
 
 ## Setup
 
+The weekly GitHub Actions rebuild is turned off; the pipeline runs and serves locally.
+
 Requires Python 3.13+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
@@ -204,7 +206,18 @@ too (`notify_on_success`).
 - `python quality.py --all` lists stale inputs and implausible outputs. The daily metro
   job runs it without `--all`, so each new problem alerts once. Age limits are in `[quality]`.
 
-The contents of the Redfin, Zillow, FRED and FHFA files are not checked before they are used.
+- Zillow, FRED and FHFA downloads are refused if they are error pages or have lost their
+  shape. The Redfin file gets a column check only, plus a check on how old its figures are.
+- The dashboard lists current problems at the top. A problem that stays is raised again
+  every week.
+
+## Updating the running copy
+
+Cron runs whatever is checked out. After a pull request is merged:
+
+```bash
+scripts/deploy.sh      # fast-forward main and run the tests; data/ is left alone
+```
 
 ## Testing
 
