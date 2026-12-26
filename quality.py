@@ -180,6 +180,19 @@ def check_outputs(data: Path) -> dict:
     return found
 
 
+def check_agreement(zips: list, limit: float = 0.35, share: float = 0.15) -> dict:
+    """Compare Realtor.com's list price with Zillow's value ZIP by ZIP. They measure
+    different things, so only a large share of big gaps points to broken data."""
+    both = [(z["list_price"], z["value"]) for z in zips if z.get("list_price") and z.get("value")]
+    if len(both) < 20:
+        return {}
+    apart = sum(abs(a / b - 1) > limit for a, b in both) / len(both)
+    if apart <= share:
+        return {}
+    return {"agreement": f"{apart:.0%} of metro ZIPs differ by more than {limit:.0%} "
+                         "between Realtor.com and Zillow prices"}
+
+
 def check_freshness_safe(data: Path, limits: dict) -> dict:
     try:
         return check_freshness(data, limits, date.today())
@@ -207,6 +220,7 @@ def check_metro(data: Path, notes: Path, limits: dict, today: date) -> dict:
                 found[f"metro:{key}"] = f"metro report has no {key} series"
             elif age(points[-1][0], today) > limits["zillow_days"]:
                 found[f"metro:{key}"] = f"Zillow {key} ends {points[-1][0]}"
+        found.update(check_agreement(report.get("zips", [])))
     if notes.exists():
         hand = tomllib.loads(notes.read_text())
         dates = {"notes": hand.get("as_of")}

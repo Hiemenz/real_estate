@@ -158,3 +158,9 @@ def test_old_redfin_data_is_reported(tmp_path):
     pd.DataFrame({"data_through": pd.to_datetime(["2026-05-31"])}).to_parquet(
         tmp_path / "redfin_zip_scores.parquet")
     assert set(quality.check_freshness(tmp_path, LIMITS, TODAY)) == {"redfin"}
+
+
+def test_sources_that_disagree_widely_are_reported():
+    close = [{"list_price": 410_000, "value": 400_000}] * 30
+    assert quality.check_agreement(close) == {}
+    assert "agreement" in quality.check_agreement(close[:20] + [{"list_price": 900_000, "value": 400_000}] * 10)
