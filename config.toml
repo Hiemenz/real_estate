@@ -275,6 +275,7 @@ below = 425000
 [quality]
 realtor_days = 80
 download_days = 45
+redfin_days = 80
 fhfa_days = 270
 zillow_days = 80
 manual_days = 90

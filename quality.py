@@ -151,6 +151,11 @@ def check_freshness(data: Path, limits: dict, today: date) -> dict:
     fred = pd.read_parquet(data / "fred_series.parquet").dropna(subset=["value"])
     for sid, g in fred.groupby("series_id"):
         old(f"fred:{sid}", f"FRED {sid}", g["date"].max(), limits["fred_days"][g["freq"].iloc[-1]])
+    redfin = data / "redfin_zip_scores.parquet"
+    if redfin.exists():
+        saved = pd.read_parquet(redfin)
+        if "data_through" in saved.columns:
+            old("redfin", "Redfin data", saved["data_through"].max(), limits["redfin_days"])
     old("fhfa", "FHFA index", pd.read_parquet(data / "fhfa_hpi.parquet")["period"].max(),
         limits["fhfa_days"])
     return found
