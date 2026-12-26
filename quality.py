@@ -25,6 +25,7 @@ log = logging.getLogger(__name__)
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
 STATE_FILE = DATA / "quality_state.json"
+REMIND_DAYS = 7
 
 
 class DataQualityError(RuntimeError):
@@ -269,17 +270,22 @@ def main(argv: list | None = None) -> int:
 
     found = run_checks(CONFIG["quality"])
     found.update(check_server(CONFIG["quality"].get("server_url", "")))
-    known = set(json.loads(STATE_FILE.read_text())) if STATE_FILE.exists() else set()
-    new = set(found) - known
-    for key, message in sorted(found.items(), key=lambda kv: kv[0] not in new):
-        print(f"{'NEW ' if key in new else ''}data problem: {message}")
+    today = date.today()
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {}
+    if isinstance(state, list):  # the earlier format held only the keys
+        state = {key: today.isoformat() for key in state}
+    # A problem is due when new, and again every week that it stays.
+    due = {k for k in found if k not in state or age(state[k], today) >= REMIND_DAYS}
+    for key, message in sorted(found.items(), key=lambda kv: kv[0] not in due):
+        label = "" if key not in due else "NEW " if key not in state else "STILL "
+        print(f"{label}data problem: {message}")
     if not found:
         print("All data checks passed.")
     if args.all:
         return 1 if found else 0
-    # Each problem is reported once, and again if it clears and comes back.
-    STATE_FILE.write_text(json.dumps(sorted(found), indent=2))
-    return 1 if new else 0
+    STATE_FILE.write_text(json.dumps(
+        {k: today.isoformat() if k in due else state[k] for k in sorted(found)}, indent=2))
+    return 1 if due else 0
 
 
 if __name__ == "__main__":
