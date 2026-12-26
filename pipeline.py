@@ -514,9 +514,16 @@ def run_prophet(series: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
         changepoint_prior_scale=FORECAST_CFG["changepoint_prior_scale"],
         interval_width=FORECAST_CFG["interval_width"],
     )
-    m.fit(series)
+    # Positive series (prices, counts) are fitted as logarithms, so a falling
+    # trend approaches zero and can never forecast a negative price.
+    positive = bool((series["y"] > 0).all())
+    m.fit(series.assign(y=np.log(series["y"])) if positive else series)
     future = m.make_future_dataframe(periods=periods, freq="MS")
-    return m.predict(future)
+    out = m.predict(future)
+    if positive:
+        cols = ["yhat", "yhat_lower", "yhat_upper"]
+        out[cols] = np.exp(out[cols])
+    return out
 
 
 def cmd_forecast(top_n: int = 30, periods: int = 12) -> None:
