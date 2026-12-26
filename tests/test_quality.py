@@ -63,6 +63,7 @@ def test_rejected_download_keeps_the_good_copy(tmp_path, monkeypatch):
     class Reply:
         def __enter__(self): return self
         def __exit__(self, *a): return False
+        headers = {}
         def raise_for_status(self): pass
         def iter_content(self, chunk_size): yield b"garbage"
 
@@ -118,3 +119,17 @@ def test_each_problem_alerts_once(tmp_path, monkeypatch):
     assert quality.main([]) == 1
     assert quality.main([]) == 0
     assert quality.main(["--all"]) == 1
+
+
+def test_short_download_is_rejected(tmp_path, monkeypatch):
+    class Reply:
+        headers = {"Content-Length": "100"}
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def raise_for_status(self): pass
+        def iter_content(self, chunk_size): yield b"half"
+
+    monkeypatch.setattr(fetching.requests, "get", lambda *a, **k: Reply())
+    with pytest.raises(IOError, match="bytes"):
+        fetching.download("http://x", tmp_path / "a.csv")
+    assert list(tmp_path.iterdir()) == []
