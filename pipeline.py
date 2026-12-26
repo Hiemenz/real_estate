@@ -58,6 +58,7 @@ import fhfa as fhfa_mod
 import fred as fred_mod
 import history as history_mod
 import notify
+import quality
 
 logging.basicConfig(
     level=logging.INFO,
@@ -142,8 +143,13 @@ def _validate_columns(path: Path, required: list[str], sep: str = ",") -> None:
         )
 
 
-def _validate_columns_for(path: Path, required: list[str], sep: str) -> None:
+def _validate_download(path: Path, required: list[str], sep: str) -> None:
+    """Check a new download while it is still the temporary .part file."""
     _validate_columns(path, required, sep=sep)
+    target = path.with_suffix("")
+    for name, key in (("zip_history", "postal_code"), ("county_history", "county_fips")):
+        if target == SOURCES[name]["path"]:
+            quality.check_history(path, key, previous=target)
 
 
 def _record_fetch_meta(name: str) -> None:
@@ -168,6 +174,7 @@ def _load_zip_history() -> pd.DataFrame:
     df = pd.read_csv(path, dtype={"postal_code": str}, low_memory=False)
     df["_zip"] = df["postal_code"].str.zfill(5)
     df["_period"] = _parse_period(df)
+    df = quality.clean(df)
     log.info(
         f"  {len(df):,} rows · {df['_zip'].nunique():,} ZIPs · "
         f"{df['_period'].min():%Y-%m} – {df['_period'].max():%Y-%m}"
@@ -183,6 +190,7 @@ def _load_county_history() -> pd.DataFrame | None:
     log.info(f"Loading {path} …")
     df = pd.read_csv(path, dtype={"county_fips": str}, low_memory=False)
     df["_period"] = _parse_period(df)
+    df = quality.clean(df)
     log.info(
         f"  {len(df):,} rows · {df['county_name'].nunique():,} counties · "
         f"{df['_period'].min():%Y-%m} – {df['_period'].max():%Y-%m}"
@@ -218,6 +226,7 @@ def _load_redfin_zip_history() -> pd.DataFrame | None:
     df["_zip"] = df["REGION"].str.extract(r"(\d{5})")
     df["_period"] = pd.to_datetime(df["PERIOD_END"], errors="coerce")
     df = df.dropna(subset=["_zip", "_period"])
+    df = quality.clean(df)
     log.info(
         f"  {len(df):,} rows · {df['_zip'].nunique():,} ZIPs · "
         f"{df['_period'].min():%Y-%m} – {df['_period'].max():%Y-%m}"
@@ -283,7 +292,7 @@ def cmd_fetch(force: bool = False) -> list[fetching.FetchResult]:
         try:
             res = fetching.sync_source(
                 name, src, FETCH_STATE_PATH, FETCH_CFG,
-                force=force, validate=_validate_columns_for,
+                force=force, validate=_validate_download,
             )
         except Exception as exc:
             if not src.get("optional", False):

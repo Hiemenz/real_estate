@@ -1,0 +1,10 @@
+[Unit]
+Description=Metro real estate report (static page on port 8090)
+
+[Service]
+# Serves only the built page. Reachable from the local network.
+ExecStart=/usr/bin/python3 -m http.server 8090 --bind 0.0.0.0 --directory %h/git/real_estate/data/metro/site
+Restart=on-failure
+
+[Install]
+WantedBy=default.target
