@@ -17,13 +17,14 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from fetching import get_with_retry
+
 log = logging.getLogger(__name__)
 
 
 def fetch_series(series_id: str, base_url: str, timeout: int = 60) -> pd.DataFrame:
     """Download one series as tidy rows: series_id, date, value."""
-    r = requests.get(base_url, params={"id": series_id}, timeout=timeout)
-    r.raise_for_status()
+    r = get_with_retry(requests.get, base_url, params={"id": series_id}, timeout=timeout)
     df = pd.read_csv(StringIO(r.text))
 
     # fredgraph returns [observation_date | DATE, <SERIES_ID>]; the date column

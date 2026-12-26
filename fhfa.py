@@ -19,6 +19,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from fetching import get_with_retry
+
 log = logging.getLogger(__name__)
 
 _UA = "Mozilla/5.0 (compatible; real-estate-pipeline/1.0)"
@@ -27,8 +29,7 @@ _UA = "Mozilla/5.0 (compatible; real-estate-pipeline/1.0)"
 def _get_csv(url: str, timeout: int) -> str:
     # FHFA's CDN 404s a plain requests default User-Agent; a browser-like one
     # is required even though no auth/key is involved.
-    r = requests.get(url, headers={"User-Agent": _UA}, timeout=timeout)
-    r.raise_for_status()
+    r = get_with_retry(requests.get, url, headers={"User-Agent": _UA}, timeout=timeout)
     return r.text
 
 
