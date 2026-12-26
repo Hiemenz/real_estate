@@ -188,6 +188,17 @@ message to the channel configured in `config.toml`'s `[alerts]` — `ntfy`
 shell `command` — whenever `pipeline.py all` fails, and optionally on success
 too (`notify_on_success`).
 
+## Data checks
+
+- A new Realtor.com history file is checked before it replaces the old one: months,
+  duplicates, row count, price jumps and blank prices. A rejected file fails the run.
+- Impossible values (a $1 median price, a 390,000,000% yearly change) are blanked as
+  data is loaded. The limits are `BOUNDS` in `quality.py`.
+- `python quality.py --all` lists stale inputs and implausible outputs. The daily metro
+  job runs it without `--all`, so each new problem alerts once. Age limits are in `[quality]`.
+
+The contents of the Redfin, Zillow, FRED and FHFA files are not checked before they are used.
+
 ## Testing
 
 ```bash

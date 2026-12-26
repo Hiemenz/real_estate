@@ -83,7 +83,7 @@ def _decide(name: str, path: Path, seen: dict, current: dict,
     return False, "source sent no comparable validators (configured to skip)"
 
 
-def download(url: str, path: Path, timeout: int = 900) -> int:
+def download(url: str, path: Path, timeout: int = 900, check=None) -> int:
     """Stream to a temp file and move into place, so an interrupted download
     can't leave a truncated file that later looks like a valid local copy."""
     tmp = path.with_suffix(path.suffix + ".part")
@@ -96,6 +96,8 @@ def download(url: str, path: Path, timeout: int = 900) -> int:
                 for chunk in r.iter_content(chunk_size=1 << 20):
                     f.write(chunk)
                     written += len(chunk)
+        if check is not None:
+            check(tmp)  # raises before the good copy is overwritten
         tmp.replace(path)
     except BaseException:
         tmp.unlink(missing_ok=True)
@@ -135,12 +137,13 @@ def sync_source(name: str, src: dict, state_path: Path, cfg: dict,
         return FetchResult(name, False, reason, validators=current)
 
     log.info(f"Fetch {name} — {reason}")
-    written = download(src["url"], path, timeout=cfg["download_timeout"])
-
+    # Validate the temporary file, so a rejected download leaves the previous
+    # copy in place and is retried on the next run.
+    check = None
     if validate is not None:
-        # Validate before recording state, so a schema break is re-detected on
-        # the next run instead of being marked as successfully ingested.
-        validate(path, src["required_columns"], src["sep"])
+        def check(tmp: Path) -> None:
+            validate(tmp, src["required_columns"], src["sep"])
+    written = download(src["url"], path, timeout=cfg["download_timeout"], check=check)
 
     state[name] = {**current, "fetched_at": datetime.now(timezone.utc).isoformat()}
     _write_state(state_path, state)

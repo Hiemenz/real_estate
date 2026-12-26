@@ -9,6 +9,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import quality
+
 COUNTY_RENT = "zori/County_zori_uc_sfrcondomfr_sm_month.csv"
 COUNTY_POP = ("https://www2.census.gov/programs-surveys/popest/datasets/2020-2025/"
               "counties/totals/co-est2025-alldata.csv")
@@ -57,6 +59,7 @@ def latest_listings(path: Path, key: str) -> dict:
         kept.append(chunk[month == newest])
     df = pd.concat(kept, ignore_index=True).dropna(subset=[key])
     df[key] = df[key].str.zfill(5)
+    df = quality.clean(df)
     return {r[key]: r for r in df.to_dict("records")}
 
 

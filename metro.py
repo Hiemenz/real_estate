@@ -22,6 +22,7 @@ import fetching
 import davidson
 import fred
 import lookup
+import quality
 from pipeline import ALERTS_CFG, CONFIG, FRED_CFG
 import notify
 
@@ -373,7 +374,7 @@ def realtor(filename: str, key: str, keep: set) -> pd.DataFrame:
     df = pd.concat(chunks, ignore_index=True)
     df["period"] = pd.to_datetime(df["month_date_yyyymm"].astype(str).str[:6],
                                   format="%Y%m", errors="coerce")
-    return df.dropna(subset=["period"])
+    return quality.clean(df.dropna(subset=["period"]))
 
 
 def latest_rows(df: pd.DataFrame, key: str) -> dict:

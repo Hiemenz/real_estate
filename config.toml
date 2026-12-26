@@ -261,3 +261,13 @@ above = 6.0
 [[metro_alerts.rules]]
 metric = "value"
 below = 425000
+
+# ─── Data checks (quality.py) ──────────────────────────────────────────────
+# Oldest each input may be, in days, before it is reported.
+[quality]
+realtor_days = 80
+download_days = 45
+fhfa_days = 270
+zillow_days = 80
+manual_days = 90
+fred_days = { daily = 10, weekly = 14, monthly = 130, quarterly = 240 }
