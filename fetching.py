@@ -97,6 +97,10 @@ def download(url: str, path: Path, timeout: int = 900, check=None) -> int:
                 for chunk in r.iter_content(chunk_size=1 << 20):
                     f.write(chunk)
                     written += len(chunk)
+            # A connection that closes early must not pass for a whole file.
+            expected = r.headers.get("Content-Length")
+            if expected and not r.headers.get("Content-Encoding") and written != int(expected):
+                raise IOError(f"got {written:,} of {int(expected):,} bytes from {url}")
         if check is not None:
             check(tmp)  # raises before the good copy is overwritten
         tmp.replace(path)
