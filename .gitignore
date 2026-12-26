@@ -11,6 +11,7 @@ __pycache__/
 data/*.csv
 data/*.gz
 data/*.log
+data/*.log.1
 # Metro report: downloads and the built page (metro.py)
 data/metro/
 
