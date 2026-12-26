@@ -85,3 +85,12 @@ def test_thin_markets_are_not_scored():
     agg["active_listing_count"] = [1, 50, 60]
     scores = pipeline.score_zips(agg)
     assert pd.isna(scores.iloc[0]) and scores.iloc[1:].notna().all()
+
+
+def test_zips_that_stopped_reporting_are_not_ranked():
+    import pipeline
+
+    agg = pd.DataFrame({c: [0.1, 0.2, 0.3] for c in pipeline.HEAT_WEIGHTS})
+    agg["active_listing_count"] = 50
+    agg["last_period"] = pd.to_datetime(["2026-09-01", "2026-11-01", "2026-11-01"])
+    assert pipeline.score_zips(agg).isna().tolist() == [True, False, False]
