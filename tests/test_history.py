@@ -1,3 +1,4 @@
+import history
 """history.append_snapshot must be idempotent per data-month, and
 compute_momentum must compare two periods on a shared normalization basis
 (see the module docstring / [[heat_score_winsorizing]] memory) rather than
@@ -69,3 +70,11 @@ def test_momentum_reflects_relative_move_not_population_shift():
     # Raw value for 00000 didn't move at all, so its comparable heat score
     # (computed jointly over both periods) shouldn't move either.
     assert row["delta"] == 0.0
+
+
+def test_impossible_old_values_do_not_rank_as_movers():
+    hist = pd.DataFrame({"data_through": pd.to_datetime(["2026-01-01", "2026-02-01"]), "_zip": "a",
+                         "median_listing_price_yy": [3_899_999.0, 0.1]})
+    seen = []
+    history.compute_momentum(hist, [], {}, lambda df, w: seen.append(df) or df["median_listing_price_yy"])
+    assert seen[0]["median_listing_price_yy"].isna().sum() == 1

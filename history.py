@@ -18,6 +18,8 @@ from pathlib import Path
 
 import pandas as pd
 
+import quality
+
 
 def append_snapshot(
     agg: pd.DataFrame,
@@ -69,6 +71,8 @@ def compute_momentum(
 
     prev_date, latest_date = dates[-2], dates[-1]
     pair = hist[hist["data_through"].isin([prev_date, latest_date])].copy()
+    # Snapshots saved before values were cleaned still hold impossible ones.
+    pair = quality.clean(pair)
     pair["heat_score_comparable"] = compute_heat_scores_fn(pair, heat_weights)
 
     prev = pair[pair["data_through"] == prev_date][["_zip", "heat_score_comparable"]]
