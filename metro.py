@@ -78,8 +78,10 @@ def cached(name: str, url: str) -> Path | None:
     """Change-detected download; falls back to the last good copy."""
     path = RAW / f"{name}.csv"
     try:
-        fetching.sync_source(name, {"url": url, "path": path, "required_columns": [], "sep": ","},
-                             OUT / "fetch_state.json", CONFIG["fetch"])
+        fetching.sync_source(
+            name, {"url": url, "path": path, "required_columns": [], "sep": ","},
+            OUT / "fetch_state.json", CONFIG["fetch"],
+            validate=lambda new, *_: quality.check_download(new, name, previous=path))
     except Exception as exc:
         log.warning(f"{name}: {exc}")
         failed.append(name)
