@@ -76,3 +76,12 @@ def test_rank_clusters_hottest_gets_id_zero():
     assert ranked[3] == 0
     assert ranked[0] == 2
     assert ranked[1] == 2
+
+
+def test_thin_markets_are_not_scored():
+    import pipeline
+
+    agg = pd.DataFrame({c: [0.1, 0.2, 0.3] for c in pipeline.HEAT_WEIGHTS})
+    agg["active_listing_count"] = [1, 50, 60]
+    scores = pipeline.score_zips(agg)
+    assert pd.isna(scores.iloc[0]) and scores.iloc[1:].notna().all()
