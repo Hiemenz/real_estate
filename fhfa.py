@@ -11,6 +11,7 @@ No ZIP-level file is published — state and metro (MSA) are the finest
 official grain (a tract-level file exists but at ~90MB with no ZIP mapping of
 its own, so it's left out; see the [[fhfa]] config comment for CSV shapes).
 """
+import atomic
 import logging
 from io import StringIO
 from pathlib import Path
@@ -87,7 +88,7 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     out["yoy_pct"] = yearly_change(out)
 
     path = data_dir / cfg["filename"]
-    out.to_parquet(path, index=False)
+    atomic.write_parquet(out, path)
     log.info(
         f"Saved → {path}  "
         f"({(out['level'] == 'state').sum():,} state rows, {(out['level'] == 'metro').sum():,} metro rows, "

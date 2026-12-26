@@ -8,6 +8,7 @@ them alongside gives the dashboard something that actually moves day to day.
 
 Uses the keyless fredgraph.csv endpoint — no API key, no registration.
 """
+import atomic
 import logging
 from datetime import datetime, timezone
 from io import StringIO
@@ -82,7 +83,7 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     if failed and path.exists():
         old = pd.read_parquet(path)
         out = pd.concat([out, old[old["series_id"].isin(failed)]], ignore_index=True)
-    out.to_parquet(path, index=False)
+    atomic.write_parquet(out, path)
     log.info(
         f"Saved → {path}  ({out['series_id'].nunique()} series, {len(out):,} rows"
         + (f", {len(failed)} failed: {', '.join(failed)}" if failed else "") + ")"
