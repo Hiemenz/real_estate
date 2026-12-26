@@ -59,6 +59,19 @@ def _fetch_metro(cfg: dict) -> pd.DataFrame:
     return df.drop(columns=["yoy_pct_raw"])
 
 
+def yearly_change(df: pd.DataFrame) -> pd.Series:
+    """Percent change in the index from the same quarter a year earlier.
+
+    The metro file's own sixth column is never negative and does not match the
+    index, so it is not a yearly change. Matched on year and quarter, so a
+    missing quarter gives a blank rather than a wrong comparison.
+    """
+    keys = ["level", "place_id", "quarter"]
+    before = df[[*keys, "year", "hpi"]].assign(year=df["year"] + 1).drop_duplicates([*keys, "year"])
+    past = df[[*keys, "year"]].merge(before, on=[*keys, "year"], how="left")["hpi"]
+    return pd.Series((df["hpi"].values / past.values - 1) * 100, index=df.index)
+
+
 def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     log.info("Fetching FHFA House Price Index (state + metro) …")
     state = _fetch_state(cfg)
@@ -71,6 +84,7 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
         out["year"].astype(str) + "-" + ((out["quarter"] - 1) * 3 + 1).astype(str) + "-01"
     )
     out = out[["level", "place", "place_id", "year", "quarter", "period", "hpi", "yoy_pct"]]
+    out["yoy_pct"] = yearly_change(out)
 
     path = data_dir / cfg["filename"]
     out.to_parquet(path, index=False)

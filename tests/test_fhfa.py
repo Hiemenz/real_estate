@@ -1,3 +1,5 @@
+import pytest
+import fhfa
 """fhfa's CSV parsing verified against canned responses shaped like the real
 files (state: no header, 4 cols; metro: no header, 6 cols with a
 parens-wrapped YoY column) — no network calls."""
@@ -60,3 +62,11 @@ def test_fetch_all_combines_and_types_place_id_as_string(tmp_path):
     assert set(out["level"]) == {"state", "metro"}
     assert out["place_id"].apply(type).eq(str).all()
     assert out.loc[out["level"] == "state", "period"].iloc[0] == pd.Timestamp("2026-01-01")
+
+
+def test_yearly_change_comes_from_the_index():
+    df = pd.DataFrame({"level": "metro", "place_id": "1", "year": [2024, 2025, 2025],
+                       "quarter": [1, 1, 2], "hpi": [200.0, 190.0, 195.0]})
+    out = fhfa.yearly_change(df)
+    assert out.iloc[1] == pytest.approx(-5.0)
+    assert pd.isna(out.iloc[0]) and pd.isna(out.iloc[2])
