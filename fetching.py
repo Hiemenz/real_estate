@@ -13,6 +13,7 @@ download only what actually moved.
 import atomic
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -49,10 +50,25 @@ def _write_state(path: Path, state: dict) -> None:
     atomic.write_text(path, json.dumps(state, indent=2, sort_keys=True))
 
 
+def get_with_retry(method, url: str, attempts: int = 3, wait: float = 5.0, **kwargs):
+    """Retry dropped connections, timeouts and server errors. A 4xx answer is
+    final, so it is raised at once."""
+    for attempt in range(1, attempts + 1):
+        try:
+            r = method(url, **kwargs)
+            r.raise_for_status()
+            return r
+        except requests.RequestException as exc:
+            status = getattr(exc.response, "status_code", None)
+            if attempt == attempts or (status is not None and status < 500):
+                raise
+            log.warning(f"  {url}: {exc}; retrying")
+            time.sleep(wait * attempt)
+
+
 def probe(url: str, timeout: int = 30) -> dict:
     """HEAD a source and return whichever freshness validators it exposes."""
-    r = requests.head(url, timeout=timeout, allow_redirects=True)
-    r.raise_for_status()
+    r = get_with_retry(requests.head, url, timeout=timeout, allow_redirects=True)
     validators = {}
     for header, key in (("ETag", "etag"), ("Last-Modified", "last_modified"),
                         ("Content-Length", "content_length")):
