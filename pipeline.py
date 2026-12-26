@@ -618,7 +618,8 @@ def cmd_backtest(top_n: int | None = None) -> None:
     worst = summary.iloc[-1]
     log.info(
         f"Saved → {out}  ({results['_zip'].nunique()} ZIPs tested, {len(skipped)} skipped)  "
-        f"median MAPE {summary['mape_pct'].median():.1f}%  worst {worst['_zip']} ({worst['mape_pct']:.1f}%)"
+        f"median MAPE {summary['mape_pct'].median():.1f}% "
+        f"(assuming no change: {summary['naive_mape_pct'].median():.1f}%)  worst {worst['_zip']} ({worst['mape_pct']:.1f}%)"
     )
 
 

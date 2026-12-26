@@ -1,3 +1,4 @@
+import backtest
 """backtest.run/summarize sanity-checked against a synthetic, perfectly
 predictable series (no Prophet involved — run_prophet_fn is injected) so the
 holdout slicing and MAPE math are verified without needing network or a
@@ -88,3 +89,9 @@ def test_summarize_ranks_best_first():
     results, _ = run(df, ["00000", "00001"], _flat_forecaster, CFG)
     summary = summarize(results)
     assert list(summary["mape_pct"]) == sorted(summary["mape_pct"])
+
+
+def test_no_change_guess_is_scored_beside_the_model():
+    res = pd.DataFrame({"_zip": ["a", "a"], "abs_pct_error": [0.2, 0.4], "naive_abs_pct_error": [0.1, 0.1]})
+    out = backtest.summarize(res)
+    assert out["naive_mape_pct"].iloc[0] == pytest.approx(10.0)
