@@ -11,6 +11,13 @@ forecasting where prices are headed.
    export (both republished monthly). Each source is HEAD-probed for its
    ETag/Last-Modified before downloading, so a daily run costs a handful of
    HTTP HEAD requests on days nothing changed instead of re-pulling ~2.4 GB.
+
+   Redfin is currently unavailable: its download URL returns 403 Forbidden. It
+   is marked `optional` in `config.toml`, so the run warns and carries on, and
+   the Redfin scores stay as they were last built (from a file last modified
+   2026-06-02). Redfin's download page limits the data to non-commercial use
+   with attribution, and its terms of use prohibit automated crawling without
+   written permission.
 2. **FRED** — pulls daily/weekly/monthly macro series (mortgage & Treasury
    rates, Fed funds, CPI, unemployment, housing starts/permits, Case-Shiller)
    from FRED's keyless CSV endpoint — the only genuinely daily-cadence inputs
