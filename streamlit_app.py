@@ -9,6 +9,7 @@ import streamlit as st
 import altair as alt
 
 import quality
+from names import in_states
 from pipeline import DATA_DIR, FETCH_META_PATH, _parse_period, run_prophet
 
 st.set_page_config(page_title="Real Estate Analytics", layout="wide", page_icon="🏠")
@@ -344,7 +345,7 @@ with tab2:
 
     filtered = scores.dropna(subset=["heat_score"]).copy()
     if state_filter:
-        filtered = filtered[filtered["zip_name"].str.contains("|".join(state_filter), na=False)]
+        filtered = filtered[in_states(filtered["zip_name"], state_filter)]
 
     top = filtered.nlargest(top_n, "heat_score").copy()
     top["label"] = top["_zip"] + "  " + top["zip_name"].fillna("")
