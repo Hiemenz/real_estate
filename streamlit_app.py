@@ -9,7 +9,7 @@ import streamlit as st
 import altair as alt
 
 import quality
-from names import in_states
+from names import in_states, year_earlier
 from pipeline import DATA_DIR, FETCH_META_PATH, _parse_period, run_prophet
 
 st.set_page_config(page_title="Real Estate Analytics", layout="wide", page_icon="🏠")
@@ -189,7 +189,7 @@ with tab1:
         st.subheader("Year-over-Year comparison")
 
         yoy = zip_df.copy()
-        yoy["prev_year"] = yoy[metric].shift(12)
+        yoy["prev_year"] = year_earlier(yoy["_period"], yoy[metric])
         yoy["yoy_delta"] = yoy[metric] - yoy["prev_year"]
         yoy["yoy_pct"] = np.where(
             yoy["prev_year"].notna() & (yoy["prev_year"] != 0),
