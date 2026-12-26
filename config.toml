@@ -68,6 +68,11 @@ sold_above_list = 1.2
 avg_sale_to_list = 1.0
 inventory_yoy = -0.5
 
+# A ZIP needs this many active listings to get a heat score; with fewer, one or
+# two homes decide the whole figure.
+[heat]
+min_active_listings = 10
+
 [clusters]
 n_clusters = 5
 labels = { "0" = "Hot", "1" = "Rising", "2" = "Balanced", "3" = "Cooling", "4" = "Soft" }
