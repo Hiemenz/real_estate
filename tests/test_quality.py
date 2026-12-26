@@ -172,3 +172,13 @@ def test_sources_that_disagree_widely_are_reported():
 def test_dead_web_server_is_reported():
     assert "server" in quality.check_server("http://127.0.0.1:1/")
     assert quality.check_server("") == {}
+
+
+def test_a_problem_that_stays_is_raised_again_after_a_week(tmp_path, monkeypatch):
+    state = tmp_path / "state.json"
+    state.write_text(json.dumps({"a": "2000-01-01"}))
+    monkeypatch.setattr(quality, "STATE_FILE", state)
+    monkeypatch.setattr(quality, "run_checks", lambda limits: {"a": "old"})
+    monkeypatch.setattr(quality, "check_server", lambda url: {})
+    assert quality.main([]) == 1
+    assert quality.main([]) == 0
