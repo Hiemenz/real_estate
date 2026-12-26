@@ -505,6 +505,7 @@ def cmd_mine_redfin(lookback_months: int = 3) -> None:
         .reset_index()
     )
     agg["heat_score"] = compute_heat_scores(agg, REDFIN_HEAT_WEIGHTS)
+    agg["data_through"] = df["_period"].max()
 
     out = DATA_DIR / "redfin_zip_scores.parquet"
     atomic.write_parquet(agg, out)

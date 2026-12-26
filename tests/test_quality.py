@@ -8,7 +8,7 @@ import fetching
 import quality
 
 TODAY = date(2026, 12, 25)
-LIMITS = {"realtor_days": 80, "download_days": 45, "fhfa_days": 270, "zillow_days": 80,
+LIMITS = {"realtor_days": 80, "download_days": 45, "fhfa_days": 270, "redfin_days": 80, "zillow_days": 80,
           "manual_days": 90, "fred_days": {"daily": 10, "monthly": 130}}
 
 
@@ -147,3 +147,14 @@ def test_bad_metro_downloads_are_rejected(tmp_path, text, expected):
     with pytest.raises(quality.DataQualityError, match=expected):
         quality.check_download(new, "zillow_value", previous=old)
     quality.check_download(old, "zillow_value", previous=old)
+
+
+def test_old_redfin_data_is_reported(tmp_path):
+    (tmp_path / "mine_meta.json").write_text(json.dumps({"data_through": "2026-11-01"}))
+    (tmp_path / "fetch_meta.json").write_text("{}")
+    pd.DataFrame({"series_id": ["A"], "freq": ["daily"], "date": pd.to_datetime(["2026-12-24"]),
+                  "value": [1.0]}).to_parquet(tmp_path / "fred_series.parquet")
+    pd.DataFrame({"period": pd.to_datetime(["2026-07-01"])}).to_parquet(tmp_path / "fhfa_hpi.parquet")
+    pd.DataFrame({"data_through": pd.to_datetime(["2026-05-31"])}).to_parquet(
+        tmp_path / "redfin_zip_scores.parquet")
+    assert set(quality.check_freshness(tmp_path, LIMITS, TODAY)) == {"redfin"}
