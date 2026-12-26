@@ -14,6 +14,7 @@ resulting delta reflects the ZIP moving relative to a fixed frame, not the frame
 itself shifting under it.
 """
 import atomic
+import shutil
 from pathlib import Path
 
 import pandas as pd
@@ -41,6 +42,8 @@ def append_snapshot(
     snap["snapshot_at"] = pd.Timestamp.now(tz="UTC")
 
     if history_path.exists():
+        # Past months cannot be downloaded again, so keep the previous version.
+        shutil.copy2(history_path, history_path.with_name(history_path.name + ".bak"))
         hist = pd.read_parquet(history_path)
         hist = hist[hist["data_through"] != snap["data_through"].iloc[0]]
         hist = pd.concat([hist, snap], ignore_index=True) if len(hist) else snap

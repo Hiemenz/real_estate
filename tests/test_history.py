@@ -78,3 +78,11 @@ def test_impossible_old_values_do_not_rank_as_movers():
     seen = []
     history.compute_momentum(hist, [], {}, lambda df, w: seen.append(df) or df["median_listing_price_yy"])
     assert seen[0]["median_listing_price_yy"].isna().sum() == 1
+
+
+def test_previous_history_is_kept_as_a_backup(tmp_path):
+    path = tmp_path / "h.parquet"
+    agg = pd.DataFrame({"_zip": ["a"], "heat_score": [1.0]})
+    history.append_snapshot(agg, "2026-01-01", [], path, 12)
+    history.append_snapshot(agg, "2026-02-01", [], path, 12)
+    assert len(pd.read_parquet(tmp_path / "h.parquet.bak")) == 1
