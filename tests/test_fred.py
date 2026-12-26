@@ -76,3 +76,13 @@ def test_failed_series_keeps_its_previous_rows(tmp_path, monkeypatch):
 
     monkeypatch.setattr(fred, "fetch_series", flaky)
     assert sorted(fred.fetch_all(cfg, tmp_path)["series_id"]) == ["A", "B"]
+
+
+def test_error_page_is_not_read_as_data(monkeypatch):
+    class Reply:
+        text = "<html>\nService unavailable\n</html>"
+        def raise_for_status(self): pass
+
+    monkeypatch.setattr(fred.requests, "get", lambda *a, **k: Reply())
+    with pytest.raises(ValueError, match="unexpected columns"):
+        fred.fetch_series("DGS10", "x")

@@ -29,6 +29,9 @@ def fetch_series(series_id: str, base_url: str, timeout: int = 60) -> pd.DataFra
 
     # fredgraph returns [observation_date | DATE, <SERIES_ID>]; the date column
     # has been spelled both ways over time, so key off position rather than name.
+    if df.shape[1] != 2 or df.columns[-1] != series_id:
+        # An error page or a changed export parses as CSV too.
+        raise ValueError(f"{series_id}: unexpected columns {list(df.columns)[:3]}")
     date_col, value_col = df.columns[0], df.columns[-1]
     out = pd.DataFrame({
         "series_id": series_id,
@@ -59,7 +62,7 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
             failed.append(series_id)
             continue
 
-        if df.empty:
+        if df["value"].notna().sum() == 0:
             log.warning(f"  {series_id}: no observations returned — skipping")
             failed.append(series_id)
             continue
