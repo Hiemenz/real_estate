@@ -1,3 +1,4 @@
+import fred
 """fred.fetch_series's CSV parsing — including FRED's '.' missing-value marker
 and its date column having been spelled both 'DATE' and 'observation_date'
 over time — verified against canned responses, no network calls."""
@@ -58,3 +59,20 @@ def test_latest_values_computes_change_and_1y_lookback():
     assert row["value"] == 16.0
     assert row["change"] == pytest.approx(1.0)   # 16 - 15
     assert row["change_1y"] == pytest.approx(6.0)  # 16 - 10 (nearest obs >= 1y prior)
+
+
+def test_failed_series_keeps_its_previous_rows(tmp_path, monkeypatch):
+    def frame(sid):
+        return pd.DataFrame({"series_id": sid, "date": pd.to_datetime(["2026-01-01"]), "value": [1.0]})
+
+    cfg = {"series": {"A": {}, "B": {}}, "base_url": "x", "filename": "f.parquet"}
+    monkeypatch.setattr(fred, "fetch_series", lambda sid, *a, **k: frame(sid))
+    fred.fetch_all(cfg, tmp_path)
+
+    def flaky(sid, *a, **k):
+        if sid == "B":
+            raise RuntimeError("down")
+        return frame(sid)
+
+    monkeypatch.setattr(fred, "fetch_series", flaky)
+    assert sorted(fred.fetch_all(cfg, tmp_path)["series_id"]) == ["A", "B"]

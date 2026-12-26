@@ -77,6 +77,11 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     out["fetched_at"] = datetime.now(timezone.utc)
 
     path = data_dir / cfg["filename"]
+    # A series that failed today keeps what was saved before; its old date is
+    # then reported by quality.py instead of the series silently vanishing.
+    if failed and path.exists():
+        old = pd.read_parquet(path)
+        out = pd.concat([out, old[old["series_id"].isin(failed)]], ignore_index=True)
     out.to_parquet(path, index=False)
     log.info(
         f"Saved → {path}  ({out['series_id'].nunique()} series, {len(out):,} rows"
