@@ -21,3 +21,4 @@ config.local.toml
 # OS
 .DS_Store
 data/quality_state.json
+data/*.bak
