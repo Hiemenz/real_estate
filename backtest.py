@@ -69,10 +69,14 @@ def run(
             continue
 
         merged["_zip"] = zip_code
+        # The bar to beat: assume the price stays where it was at the cutoff.
+        naive = train["y"].iloc[-1]
+        merged["naive_abs_pct_error"] = (merged["actual"] - naive).abs() / merged["actual"]
         merged["abs_pct_error"] = (
             (merged["actual"] - merged["yhat"]).abs() / merged["actual"].replace(0, np.nan)
         )
-        rows.append(merged[["_zip", "ds", "actual", "yhat", "yhat_lower", "yhat_upper", "abs_pct_error"]])
+        rows.append(merged[["_zip", "ds", "actual", "yhat", "yhat_lower", "yhat_upper",
+                            "abs_pct_error", "naive_abs_pct_error"]])
 
     if not rows:
         return pd.DataFrame(), skipped
@@ -89,4 +93,7 @@ def summarize(results: pd.DataFrame) -> pd.DataFrame:
         .reset_index()
     )
     g["mape_pct"] = g["mape"] * 100
+    if "naive_abs_pct_error" in results.columns:  # absent in older saved files
+        naive = results.groupby("_zip")["naive_abs_pct_error"].mean() * 100
+        g["naive_mape_pct"] = g["_zip"].map(naive)
     return g.sort_values("mape_pct").reset_index(drop=True)
