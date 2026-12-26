@@ -51,6 +51,7 @@ from prophet import Prophet
 from sklearn.cluster import KMeans
 from sklearn.preprocessing import MinMaxScaler
 
+import atomic
 import backtest as backtest_mod
 import census as census_mod
 import fetching
@@ -157,7 +158,7 @@ def _record_fetch_meta(name: str) -> None:
     if FETCH_META_PATH.exists():
         meta = json.loads(FETCH_META_PATH.read_text())
     meta[name] = datetime.now(timezone.utc).isoformat()
-    FETCH_META_PATH.write_text(json.dumps(meta, indent=2))
+    atomic.write_text(FETCH_META_PATH, json.dumps(meta, indent=2))
 
 
 def _parse_period(df: pd.DataFrame, col: str = "month_date_yyyymm") -> pd.Series:
@@ -392,7 +393,7 @@ def cmd_mine(lookback_months: int = 3) -> None:
         ))
 
     out = DATA_DIR / "market_scores.parquet"
-    agg.to_parquet(out, index=False)
+    atomic.write_parquet(agg, out)
     log.info(f"Saved → {out}")
 
     meta = {
@@ -400,7 +401,7 @@ def cmd_mine(lookback_months: int = 3) -> None:
         "lookback_months": lookback_months,
         "generated_at": datetime.now(timezone.utc).isoformat(),
     }
-    (DATA_DIR / "mine_meta.json").write_text(json.dumps(meta, indent=2))
+    atomic.write_text(DATA_DIR / "mine_meta.json", json.dumps(meta, indent=2))
 
     history_mod.append_snapshot(
         agg, df["_period"].max(), HISTORY_CFG["zip_columns"],
@@ -467,7 +468,7 @@ def cmd_mine_counties(lookback_months: int = 3) -> None:
     agg["heat_score"] = compute_heat_scores(agg, HEAT_WEIGHTS)
 
     out = DATA_DIR / "county_scores.parquet"
-    agg.to_parquet(out, index=False)
+    atomic.write_parquet(agg, out)
     log.info(f"Saved → {out}  ({len(agg):,} counties)")
 
 
@@ -500,7 +501,7 @@ def cmd_mine_redfin(lookback_months: int = 3) -> None:
     agg["heat_score"] = compute_heat_scores(agg, REDFIN_HEAT_WEIGHTS)
 
     out = DATA_DIR / "redfin_zip_scores.parquet"
-    agg.to_parquet(out, index=False)
+    atomic.write_parquet(agg, out)
     log.info(f"Saved → {out}  ({len(agg):,} ZIPs)")
 
 
@@ -574,7 +575,7 @@ def cmd_forecast(top_n: int = 30, periods: int = 12) -> None:
     if results:
         out_df = pd.concat(results, ignore_index=True)
         out = DATA_DIR / "forecasts.parquet"
-        out_df.to_parquet(out, index=False)
+        atomic.write_parquet(out_df, out)
         log.info(
             f"Saved → {out}  "
             f"({len(results)} ZIPs forecasted, {skipped} skipped, {len(out_df):,} rows)"
@@ -606,7 +607,7 @@ def cmd_backtest(top_n: int | None = None) -> None:
         return
 
     out = DATA_DIR / BACKTEST_CFG["filename"]
-    results.to_parquet(out, index=False)
+    atomic.write_parquet(results, out)
     summary = backtest_mod.summarize(results)
     worst = summary.iloc[-1]
     log.info(

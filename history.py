@@ -13,6 +13,7 @@ periods' rows. That gives the two periods a shared normalization basis, so the
 resulting delta reflects the ZIP moving relative to a fixed frame, not the frame
 itself shifting under it.
 """
+import atomic
 from pathlib import Path
 
 import pandas as pd
@@ -47,7 +48,7 @@ def append_snapshot(
     keep_dates = sorted(hist["data_through"].unique())[-max_snapshots:]
     hist = hist[hist["data_through"].isin(keep_dates)].reset_index(drop=True)
 
-    hist.to_parquet(history_path, index=False)
+    atomic.write_parquet(hist, history_path)
     return hist
 
 

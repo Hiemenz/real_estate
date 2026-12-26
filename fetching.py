@@ -10,6 +10,7 @@ Both origins are S3 and send ETag + Last-Modified + Content-Length. Polling thos
 with a HEAD costs about a kilobyte, so a daily job can check every source and
 download only what actually moved.
 """
+import atomic
 import json
 import logging
 from dataclasses import dataclass, field
@@ -45,7 +46,7 @@ def _read_state(path: Path) -> dict:
 
 
 def _write_state(path: Path, state: dict) -> None:
-    path.write_text(json.dumps(state, indent=2, sort_keys=True))
+    atomic.write_text(path, json.dumps(state, indent=2, sort_keys=True))
 
 
 def probe(url: str, timeout: int = 30) -> dict:

@@ -13,6 +13,7 @@ ACS5 estimates only update once a year, unlike the monthly/daily sources
 elsewhere in this pipeline — this module is meant to be run standalone
 (`pipeline.py census`), not folded into the daily `all` gate.
 """
+import atomic
 import logging
 from pathlib import Path
 
@@ -74,6 +75,6 @@ def fetch_acs(cfg: dict, zips: list[str]) -> pd.DataFrame:
 def fetch_and_save(cfg: dict, zips: list[str], data_dir: Path) -> pd.DataFrame:
     df = fetch_acs(cfg, zips)
     path = data_dir / cfg["filename"]
-    df.to_parquet(path, index=False)
+    atomic.write_parquet(df, path)
     log.info(f"Saved → {path}  ({len(df):,} ZCTAs)")
     return df
