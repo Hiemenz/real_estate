@@ -180,6 +180,20 @@ def check_outputs(data: Path) -> dict:
     return found
 
 
+def check_freshness_safe(data: Path, limits: dict) -> dict:
+    try:
+        return check_freshness(data, limits, date.today())
+    except Exception as exc:
+        return {"check:freshness": f"data ages could not be checked: {exc!r}"}
+
+
+def check_outputs_safe(data: Path) -> dict:
+    try:
+        return check_outputs(data)
+    except Exception as exc:
+        return {"check:outputs": f"results could not be checked: {exc!r}"}
+
+
 def check_metro(data: Path, notes: Path, limits: dict, today: date) -> dict:
     found = {}
     latest = data / "metro" / "latest.json"

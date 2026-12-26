@@ -630,7 +630,8 @@ def cmd_report() -> None:
     from dashboard import build_dashboard
 
     out = DATA_DIR / "dashboard.html"
-    build_dashboard(DATA_DIR, out)
+    found = {**quality.check_freshness_safe(DATA_DIR, CONFIG["quality"]), **quality.check_outputs_safe(DATA_DIR)}
+    build_dashboard(DATA_DIR, out, problems=list(found.values()))
     log.info(f"Saved → {out}")
 
 

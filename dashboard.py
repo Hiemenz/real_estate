@@ -399,6 +399,7 @@ table.data-table td { font-variant-numeric: tabular-nums; }
   border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 0.8rem;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none; z-index: 100; max-width: 260px;
 }
+.warning { border: 2px solid #eda100; border-radius: 10px; padding: 12px 18px; background: var(--tile-bg); }
 footer { color: var(--text-muted); font-size: 0.78rem; margin-top: 40px; }
 """
 
@@ -460,7 +461,15 @@ def data_table(df: pd.DataFrame, columns: list[tuple[str, str]], table_id: str, 
     </div>"""
 
 
-def build_dashboard(data_dir: Path, out_path: Path) -> None:
+def problem_banner(problems: list[str]) -> str:
+    if not problems:
+        return ""
+    items = "".join(f"<li>{_esc(p)}</li>" for p in problems)
+    return (f'<section class="warning" role="alert"><h2>Check before relying on these figures</h2>'
+            f"<ul>{items}</ul></section>")
+
+
+def build_dashboard(data_dir: Path, out_path: Path, problems: list[str] | None = None) -> None:
     scores_path = data_dir / "market_scores.parquet"
     if not scores_path.exists():
         raise SystemExit("market_scores.parquet not found — run 'mine' first.")
@@ -742,6 +751,8 @@ def build_dashboard(data_dir: Path, out_path: Path) -> None:
     </div>
     <button class="theme-toggle" id="theme-toggle">Toggle theme</button>
   </header>
+
+  {problem_banner(problems or [])}
 
   <div class="tiles">{''.join(tiles)}</div>
 
