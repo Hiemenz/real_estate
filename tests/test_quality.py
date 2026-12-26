@@ -133,3 +133,17 @@ def test_short_download_is_rejected(tmp_path, monkeypatch):
     with pytest.raises(IOError, match="bytes"):
         fetching.download("http://x", tmp_path / "a.csv")
     assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("", "empty"), ("<!DOCTYPE html><p>busy", "web page"), ("a,b\n1,2\n", "no region names"),
+    ("RegionName,2026-01-31\nx,1\n", "saved copy"),
+])
+def test_bad_metro_downloads_are_rejected(tmp_path, text, expected):
+    old = tmp_path / "old.csv"
+    old.write_text("RegionName,2026-01-31\n" + "x,1\n" * 50)
+    new = tmp_path / "new.csv"
+    new.write_text(text)
+    with pytest.raises(quality.DataQualityError, match=expected):
+        quality.check_download(new, "zillow_value", previous=old)
+    quality.check_download(old, "zillow_value", previous=old)

@@ -108,6 +108,26 @@ def check_history(path: Path, key: str, previous: Path | None = None,
         raise DataQualityError(f"{path.name}: " + "; ".join(problems))
 
 
+def check_download(path: Path, name: str, previous: Path | None = None) -> None:
+    """Checks for the metro report's downloads: no error pages, and Zillow tables
+    must keep their shape."""
+    with open(path, "rb") as f:
+        head = f.read(512).lstrip().lower()
+    if not head:
+        raise DataQualityError(f"{name}: empty file")
+    if head.startswith((b"<!doctype", b"<html", b"<?xml")):
+        raise DataQualityError(f"{name}: got a web page instead of data")
+    if not name.startswith("zillow_"):
+        return
+    df = pd.read_csv(path)
+    if "RegionName" not in df.columns or not any(c.startswith("20") for c in df.columns):
+        raise DataQualityError(f"{name}: no region names or date columns")
+    if previous is not None and previous.exists():
+        rows = len(pd.read_csv(previous, usecols=["RegionName"]))
+        if len(df) < rows * 0.9:
+            raise DataQualityError(f"{name}: {len(df):,} rows, the saved copy has {rows:,}")
+
+
 # ─── Daily checks ───────────────────────────────────────────────────────────
 
 def age(when, today: date) -> int:
