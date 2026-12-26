@@ -161,6 +161,8 @@ def test_old_redfin_data_is_reported(tmp_path):
 
 
 def test_sources_that_disagree_widely_are_reported():
-    close = [{"list_price": 410_000, "value": 400_000}] * 30
-    assert quality.check_agreement(close) == {}
-    assert "agreement" in quality.check_agreement(close[:20] + [{"list_price": 900_000, "value": 400_000}] * 10)
+    def zips(prices):
+        return [{"list_price": p, "value": 400_000} for p in prices]
+
+    assert quality.check_agreement(zips([500_000] * 30)) == {}  # a steady premium is normal
+    assert "agreement" in quality.check_agreement(zips([500_000] * 20 + [2_000_000] * 10))

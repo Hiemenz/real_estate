@@ -180,17 +180,21 @@ def check_outputs(data: Path) -> dict:
     return found
 
 
-def check_agreement(zips: list, limit: float = 0.35, share: float = 0.15) -> dict:
-    """Compare Realtor.com's list price with Zillow's value ZIP by ZIP. They measure
-    different things, so only a large share of big gaps points to broken data."""
-    both = [(z["list_price"], z["value"]) for z in zips if z.get("list_price") and z.get("value")]
-    if len(both) < 20:
+def check_agreement(zips: list, limit: float = 0.5, share: float = 0.2) -> dict:
+    """Compare Realtor.com's list price with Zillow's value ZIP by ZIP.
+
+    Asking prices normally sit above typical values, so each ZIP is compared with
+    the usual ratio across ZIPs, not with 1. Many ZIPs far from it means one
+    source is broken or the ZIPs are mismatched.
+    """
+    ratios = pd.Series([z["list_price"] / z["value"] for z in zips
+                        if z.get("list_price") and z.get("value")])
+    if len(ratios) < 20:
         return {}
-    apart = sum(abs(a / b - 1) > limit for a, b in both) / len(both)
+    apart = ((ratios / ratios.median() - 1).abs() > limit).mean()
     if apart <= share:
         return {}
-    return {"agreement": f"{apart:.0%} of metro ZIPs differ by more than {limit:.0%} "
-                         "between Realtor.com and Zillow prices"}
+    return {"agreement": f"Realtor.com and Zillow prices are out of line in {apart:.0%} of metro ZIPs"}
 
 
 def check_freshness_safe(data: Path, limits: dict) -> dict:
