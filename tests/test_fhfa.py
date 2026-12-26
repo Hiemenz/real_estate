@@ -70,3 +70,11 @@ def test_yearly_change_comes_from_the_index():
     out = fhfa.yearly_change(df)
     assert out.iloc[1] == pytest.approx(-5.0)
     assert pd.isna(out.iloc[0]) and pd.isna(out.iloc[2])
+
+
+def test_shrunken_or_broken_file_is_refused():
+    old = pd.DataFrame({"hpi": [100.0] * 100, "period": pd.Timestamp("2026-01-01")})
+    fhfa.check(old, old)
+    for bad in (old.head(10), old.assign(hpi=-1.0), old.assign(period=pd.Timestamp("2025-01-01"))):
+        with pytest.raises(ValueError):
+            fhfa.check(bad, old)
