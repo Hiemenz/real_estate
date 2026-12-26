@@ -534,15 +534,15 @@ def run_prophet(series: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
         changepoint_prior_scale=FORECAST_CFG["changepoint_prior_scale"],
         interval_width=FORECAST_CFG["interval_width"],
     )
-    # Positive series (prices, counts) are fitted as logarithms, so a falling
-    # trend approaches zero and can never forecast a negative price.
-    positive = bool((series["y"] > 0).all())
-    m.fit(series.assign(y=np.log(series["y"])) if positive else series)
-    future = m.make_future_dataframe(periods=periods, freq="MS")
-    out = m.predict(future)
-    if positive:
-        cols = ["yhat", "yhat_lower", "yhat_upper"]
-        out[cols] = np.exp(out[cols])
+    m.fit(series)
+    out = m.predict(m.make_future_dataframe(periods=periods, freq="MS"))
+    cols = ["yhat", "yhat_lower", "yhat_upper"]
+    # A steep fall can carry a straight trend below zero, which no price can do.
+    # Only then refit on logarithms: doing it always backtested less accurately.
+    if (series["y"] > 0).all() and (out[cols] <= 0).any().any():
+        logged = run_prophet(series.assign(y=np.log(series["y"])), periods)
+        logged[cols] = np.exp(logged[cols])
+        return logged
     return out
 
 
