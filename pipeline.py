@@ -265,6 +265,12 @@ def compute_heat_scores(agg: pd.DataFrame, heat_weights: dict[str, float]) -> pd
     return scores
 
 
+def score_zips(agg: pd.DataFrame) -> pd.Series:
+    """Heat scores for ZIPs with enough listings to mean something; others get NaN."""
+    enough = agg["active_listing_count"] >= CONFIG["heat"]["min_active_listings"]
+    return compute_heat_scores(agg[enough], HEAT_WEIGHTS).reindex(agg.index)
+
+
 def rank_clusters_by_heat(raw_labels: np.ndarray, index: pd.Index, heat_score: pd.Series) -> pd.Series:
     """Re-map arbitrary KMeans label ids so cluster 0 = hottest mean heat score."""
     temp = pd.Series(raw_labels, index=index).rename("_raw").to_frame()
@@ -374,7 +380,7 @@ def cmd_mine(lookback_months: int = 3) -> None:
     log.info(f"Aggregated to {len(agg):,} ZIPs")
 
     # ── Heat score ────────────────────────────────────────────────────────
-    agg["heat_score"] = compute_heat_scores(agg, HEAT_WEIGHTS)
+    agg["heat_score"] = score_zips(agg)
 
     # ── Market clusters ───────────────────────────────────────────────────
     cluster_mask = agg[CLUSTER_FEATURES].notna().all(axis=1)
