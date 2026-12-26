@@ -18,6 +18,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import requests
 
 log = logging.getLogger(__name__)
 
@@ -197,6 +198,17 @@ def check_agreement(zips: list, limit: float = 0.5, share: float = 0.2) -> dict:
     return {"agreement": f"Realtor.com and Zillow prices are out of line in {apart:.0%} of metro ZIPs"}
 
 
+def check_server(url: str) -> dict:
+    """The pages are only useful if the web server answers."""
+    if not url:
+        return {}
+    try:
+        requests.get(url, timeout=10).raise_for_status()
+    except requests.RequestException as exc:
+        return {"server": f"the web server did not answer at {url}: {type(exc).__name__}"}
+    return {}
+
+
 def check_freshness_safe(data: Path, limits: dict) -> dict:
     try:
         return check_freshness(data, limits, date.today())
@@ -256,6 +268,7 @@ def main(argv: list | None = None) -> int:
     from pipeline import CONFIG
 
     found = run_checks(CONFIG["quality"])
+    found.update(check_server(CONFIG["quality"].get("server_url", "")))
     known = set(json.loads(STATE_FILE.read_text())) if STATE_FILE.exists() else set()
     new = set(found) - known
     for key, message in sorted(found.items(), key=lambda kv: kv[0] not in new):

@@ -116,6 +116,7 @@ def test_old_hand_entered_figures_are_reported(tmp_path):
 def test_each_problem_alerts_once(tmp_path, monkeypatch):
     monkeypatch.setattr(quality, "STATE_FILE", tmp_path / "state.json")
     monkeypatch.setattr(quality, "run_checks", lambda limits: {"a": "old"})
+    monkeypatch.setattr(quality, "check_server", lambda url: {})
     assert quality.main([]) == 1
     assert quality.main([]) == 0
     assert quality.main(["--all"]) == 1
@@ -166,3 +167,8 @@ def test_sources_that_disagree_widely_are_reported():
 
     assert quality.check_agreement(zips([500_000] * 30)) == {}  # a steady premium is normal
     assert "agreement" in quality.check_agreement(zips([500_000] * 20 + [2_000_000] * 10))
+
+
+def test_dead_web_server_is_reported():
+    assert "server" in quality.check_server("http://127.0.0.1:1/")
+    assert quality.check_server("") == {}

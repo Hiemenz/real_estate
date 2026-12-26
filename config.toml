@@ -279,4 +279,5 @@ redfin_days = 80
 fhfa_days = 270
 zillow_days = 80
 manual_days = 90
+server_url = "http://127.0.0.1:8090/"
 fred_days = { daily = 10, weekly = 14, monthly = 130, quarterly = 240 }
