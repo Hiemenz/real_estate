@@ -8,6 +8,7 @@ import pandas as pd
 import streamlit as st
 import altair as alt
 
+import quality
 from pipeline import DATA_DIR, FETCH_META_PATH, _parse_period, run_prophet
 
 st.set_page_config(page_title="Real Estate Analytics", layout="wide", page_icon="🏠")
@@ -20,6 +21,7 @@ def load_zip_history(path: str) -> pd.DataFrame:
     df = pd.read_csv(path, dtype={"postal_code": str}, low_memory=False)
     df["_zip"] = df["postal_code"].str.zfill(5)
     df["_period"] = _parse_period(df)
+    df = quality.clean(df)
     df = df.sort_values(["_zip", "_period"]).reset_index(drop=True)
     return df
 
@@ -30,7 +32,7 @@ def load_county_history(path: str) -> Optional[pd.DataFrame]:
         return None
     df = pd.read_csv(path, dtype={"county_fips": str}, low_memory=False)
     df["_period"] = _parse_period(df)
-    return df.sort_values(["county_fips", "_period"]).reset_index(drop=True)
+    return quality.clean(df).sort_values(["county_fips", "_period"]).reset_index(drop=True)
 
 
 @st.cache_data(show_spinner=False)
