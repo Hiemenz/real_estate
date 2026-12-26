@@ -636,11 +636,18 @@ def build_dashboard(data_dir: Path, out_path: Path, problems: list[str] | None =
         bt = backtest_summary.copy()
         bt["mape_pct"] = bt["mape_pct"].round(1)
         bt_cols = [("_zip", "ZIP"), ("mape_pct", "MAPE %"), ("months_tested", "Months held out")]
+        baseline = ""
+        if "naive_mape_pct" in bt.columns:
+            bt["naive_mape_pct"] = bt["naive_mape_pct"].round(1)
+            bt_cols.insert(2, ("naive_mape_pct", "No-change guess %"))
+            wins = int((bt["mape_pct"] < bt["naive_mape_pct"]).sum())
+            baseline = (f" Assuming prices stay put gives {bt['naive_mape_pct'].median():.1f}%; "
+                        f"the forecast does better in {wins} of {len(bt)} ZIPs.")
         bt_table = data_table(bt, bt_cols, "backtest-table", "Filter by ZIP…")
         backtest_html = f"""
     <section>
       <h2>Forecast accuracy</h2>
-      <p class="section-sub">Held-out backtest: median MAPE {bt['mape_pct'].median():.1f}% across {len(bt)} ZIPs — how far Prophet's predictions were from what actually happened, over the {_BACKTEST_CFG['horizon_months']}-month holdout window.</p>
+      <p class="section-sub">Held-out backtest: median MAPE {bt['mape_pct'].median():.1f}% across {len(bt)} ZIPs — how far Prophet's predictions were from what actually happened, over the {_BACKTEST_CFG['horizon_months']}-month holdout window.{baseline}</p>
       {bt_table}
     </section>"""
 
