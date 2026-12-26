@@ -74,6 +74,15 @@ def yearly_change(df: pd.DataFrame) -> pd.Series:
     return pd.Series((df["hpi"].values / past.values - 1) * 100, index=df.index)
 
 
+def check(new: pd.DataFrame, old: pd.DataFrame | None) -> None:
+    """Refuse a file that would replace good data with less or nonsense."""
+    hpi = new["hpi"].dropna()
+    if hpi.empty or not (hpi > 0).all():
+        raise ValueError("FHFA file has missing or non-positive index values")
+    if old is not None and (len(new) < len(old) * 0.95 or new["period"].max() < old["period"].max()):
+        raise ValueError("FHFA file is shorter or older than the saved copy")
+
+
 def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     log.info("Fetching FHFA House Price Index (state + metro) …")
     state = _fetch_state(cfg)
@@ -89,6 +98,7 @@ def fetch_all(cfg: dict, data_dir: Path) -> pd.DataFrame:
     out["yoy_pct"] = yearly_change(out)
 
     path = data_dir / cfg["filename"]
+    check(out, pd.read_parquet(path) if path.exists() else None)
     atomic.write_parquet(out, path)
     log.info(
         f"Saved → {path}  "
