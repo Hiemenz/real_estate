@@ -539,10 +539,13 @@ def run_prophet(series: pd.DataFrame, periods: int = 12) -> pd.DataFrame:
     cols = ["yhat", "yhat_lower", "yhat_upper"]
     # A steep fall can carry a straight trend below zero, which no price can do.
     # Only then refit on logarithms: doing it always backtested less accurately.
-    if (series["y"] > 0).all() and (out[cols] <= 0).any().any():
+    if not (series["y"] > 0).all():
+        return out
+    if (out["yhat"] <= 0).any():
         logged = run_prophet(series.assign(y=np.log(series["y"])), periods)
         logged[cols] = np.exp(logged[cols])
         return logged
+    out[cols] = out[cols].clip(lower=0)  # only the uncertainty range can dip below
     return out
 
 
